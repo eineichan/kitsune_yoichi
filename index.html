@@ -356,7 +356,7 @@
 
   <div class="mixer" id="mixer">
     <div class="track-bar">
-      <span id="trackLabel">🎵 1 / 2：月夜の序幕</span>
+      <span id="trackLabel">🎵 1 / 3：月夜の序幕</span>
       <button class="track-next" id="btnNextTrack">次の曲へ ⏭</button>
     </div>
     <div class="mixer-row">
@@ -525,21 +525,75 @@
   }
   requestAnimationFrame(drawFX);
 
-  // --- BGM + 5 CC0 Ambient Loops + Auto Wind Chime via Web Audio GainNodes (iOS Safari compatible!) ---
+  // --- 3-Track BGM (Suno x2 + Original Web Audio "Poron") + 5 CC0 Ambient Loops + Auto Wind Chime ---
   const TRACKS = [
-    { src: 'audio/moonlit-fox-night-market-1.m4a', label: '🎵 1 / 2：月夜の序幕' },
-    { src: 'audio/moonlit-fox-night-market-2.m4a', label: '🎵 2 / 2：狐火の祝祭' }
+    { type: 'audio', src: 'audio/moonlit-fox-night-market-1.m4a', label: '🎵 1 / 3：月夜の序幕', title: '月夜の序幕' },
+    { type: 'audio', src: 'audio/moonlit-fox-night-market-2.m4a', label: '🎵 2 / 3：狐火の祝祭', title: '狐火の祝祭' },
+    { type: 'poron', label: '🎵 3 / 3：夜市のぽろん', title: '夜市のぽろん（オリジナル）' }
   ];
   let trackIdx = 0;
   const bgmAudio = new Audio(TRACKS[0].src);
   bgmAudio.preload = 'auto';
 
+  const PORON_PROG = [
+    [261.63, 329.63, 392.00, 493.88],
+    [293.66, 369.99, 440.00, 587.33],
+    [164.81, 246.94, 329.63, 392.00],
+    [246.94, 293.66, 369.99, 493.88]
+  ];
+  const PORON_MEL = [659.25, 739.99, 783.99, 987.77, 783.99, 739.99, 659.25, 587.33];
+  let poronTimer = null;
+  let poronStep = 0;
+
+  function stopPoron() {
+    if (poronTimer) { clearInterval(poronTimer); poronTimer = null; }
+  }
+
+  function startPoron() {
+    stopPoron();
+    poronTimer = setInterval(() => {
+      if (!soundOn || !audioCtx || TRACKS[trackIdx].type !== 'poron') return;
+      const bar = Math.floor(poronStep / 4) % PORON_PROG.length;
+      const beat = poronStep % 4;
+      const chord = PORON_PROG[bar];
+      if (beat === 0) {
+        chord.forEach((f, i) => setTimeout(() => playTone(f, 3.2, bgmGain, 'triangle', 0.14), i * 45));
+      }
+      if (beat % 2 === 0 || Math.random() < 0.45) {
+        const m = PORON_MEL[(poronStep + bar) % PORON_MEL.length];
+        playTone(m, 1.8, bgmGain, 'sine', 0.16);
+      }
+      poronStep++;
+    }, 620);
+  }
+
+  function updateMediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: TRACKS[trackIdx].title,
+      artist: '月明かりの社、百年に一度ひらく夜市',
+      album: 'Moonlit Fox Night Market'
+    });
+    navigator.mediaSession.setActionHandler('play', () => { if (!soundOn) btnSound.click(); });
+    navigator.mediaSession.setActionHandler('pause', () => { if (soundOn) btnSound.click(); });
+    navigator.mediaSession.setActionHandler('nexttrack', () => switchTrack(trackIdx + 1));
+    navigator.mediaSession.setActionHandler('previoustrack', () => switchTrack(trackIdx - 1));
+  }
+
   const trackLabel = document.getElementById('trackLabel');
   function switchTrack(nextIdx) {
     trackIdx = (nextIdx + TRACKS.length) % TRACKS.length;
-    bgmAudio.src = TRACKS[trackIdx].src;
-    trackLabel.textContent = TRACKS[trackIdx].label;
-    if (soundOn) bgmAudio.play().catch(() => {});
+    const t = TRACKS[trackIdx];
+    trackLabel.textContent = t.label;
+    updateMediaSession();
+    if (t.type === 'audio') {
+      stopPoron();
+      bgmAudio.src = t.src;
+      if (soundOn) bgmAudio.play().catch(() => {});
+    } else {
+      bgmAudio.pause();
+      if (soundOn) startPoron();
+    }
   }
   bgmAudio.addEventListener('ended', () => switchTrack(trackIdx + 1));
 
@@ -668,7 +722,12 @@
     if (soundOn) {
       btnSound.textContent = '🔊 再生中';
       btnSound.classList.add('active');
-      bgmAudio.play().catch(() => {});
+      updateMediaSession();
+      if (TRACKS[trackIdx].type === 'audio') {
+        bgmAudio.play().catch(() => {});
+      } else {
+        startPoron();
+      }
       AMB_CONFIG.forEach((cfg) => {
         const a = ambAudios[cfg.key];
         const v = document.getElementById(cfg.slider).value;
@@ -679,6 +738,7 @@
       btnSound.textContent = '🔇 音を流す';
       btnSound.classList.remove('active');
       bgmAudio.pause();
+      stopPoron();
       AMB_CONFIG.forEach((cfg) => ambAudios[cfg.key].pause());
       if (chimeTimer) clearTimeout(chimeTimer);
     }
