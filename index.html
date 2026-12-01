@@ -525,7 +525,7 @@
   }
   requestAnimationFrame(drawFX);
 
-  // --- BGM + 5 CC0 Ambient Loops + Auto Wind Chime (Default Muted!) ---
+  // --- BGM + 5 CC0 Ambient Loops + Auto Wind Chime via Web Audio GainNodes (iOS Safari compatible!) ---
   const TRACKS = [
     { src: 'audio/moonlit-fox-night-market-1.m4a', label: '🎵 1 / 2：月夜の序幕' },
     { src: 'audio/moonlit-fox-night-market-2.m4a', label: '🎵 2 / 2：狐火の祝祭' }
@@ -533,7 +533,6 @@
   let trackIdx = 0;
   const bgmAudio = new Audio(TRACKS[0].src);
   bgmAudio.preload = 'auto';
-  bgmAudio.volume = 0.80;
 
   const trackLabel = document.getElementById('trackLabel');
   function switchTrack(nextIdx) {
@@ -552,38 +551,58 @@
     { key: 'crowd',    src: 'audio/amb-crowd.mp3',    slider: 'rCrowd',    label: 'vCrowd',    scale: 0.30 }
   ];
   const ambAudios = {};
+  const ambGains = {};
   AMB_CONFIG.forEach((cfg) => {
     const a = new Audio(cfg.src);
     a.loop = true;
     a.preload = 'none';
-    const val = document.getElementById(cfg.slider).value / 100;
-    a.volume = val * cfg.scale;
     ambAudios[cfg.key] = a;
+  });
+
+  let audioCtx = null;
+  let bgmGain = null;
+  let bellGain = null;
+  let chimeTimer = null;
+  let soundOn = false;
+
+  function initAudioGraph() {
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+
+    bgmGain = audioCtx.createGain();
+    bgmGain.gain.value = document.getElementById('rBgm').value / 100;
+    bgmGain.connect(audioCtx.destination);
+    const bgmSrc = audioCtx.createMediaElementSource(bgmAudio);
+    bgmSrc.connect(bgmGain);
+
+    AMB_CONFIG.forEach((cfg) => {
+      const g = audioCtx.createGain();
+      g.gain.value = (document.getElementById(cfg.slider).value / 100) * cfg.scale;
+      g.connect(audioCtx.destination);
+      const src = audioCtx.createMediaElementSource(ambAudios[cfg.key]);
+      src.connect(g);
+      ambGains[cfg.key] = g;
+    });
+
+    bellGain = audioCtx.createGain();
+    bellGain.gain.value = (document.getElementById('rBell').value / 100) * 0.25;
+    bellGain.connect(audioCtx.destination);
+  }
+
+  AMB_CONFIG.forEach((cfg) => {
     document.getElementById(cfg.slider).addEventListener('input', (e) => {
       document.getElementById(cfg.label).textContent = e.target.value + '%';
       const v = (e.target.value / 100) * cfg.scale;
-      a.volume = v;
+      const g = ambGains[cfg.key];
+      if (g && audioCtx) g.gain.setTargetAtTime(v, audioCtx.currentTime, 0.03);
+      const a = ambAudios[cfg.key];
       if (soundOn) {
         if (v > 0 && a.paused) a.play().catch(() => {});
         else if (v === 0 && !a.paused) a.pause();
       }
     });
   });
-
-  // Web Audio for gentle wind chimes
-  let audioCtx = null;
-  let bellGain = null;
-  let chimeTimer = null;
-  let soundOn = false;
-
-  function initBellAudio() {
-    if (audioCtx) return;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    audioCtx = new AC();
-    bellGain = audioCtx.createGain();
-    bellGain.gain.value = (document.getElementById('rBell').value / 100) * 0.25;
-    bellGain.connect(audioCtx.destination);
-  }
 
   function playTone(freq, dur, dest, type = 'sine', vol = 0.22) {
     if (!audioCtx || !soundOn || !dest) return;
@@ -643,7 +662,7 @@
   const stage = document.getElementById('stage');
 
   btnSound.addEventListener('click', async () => {
-    initBellAudio();
+    initAudioGraph();
     if (audioCtx.state === 'suspended') await audioCtx.resume();
     soundOn = !soundOn;
     if (soundOn) {
@@ -652,7 +671,8 @@
       bgmAudio.play().catch(() => {});
       AMB_CONFIG.forEach((cfg) => {
         const a = ambAudios[cfg.key];
-        if (a.volume > 0) a.play().catch(() => {});
+        const v = document.getElementById(cfg.slider).value;
+        if (v > 0) a.play().catch(() => {});
       });
       scheduleNextAutoChime();
     } else {
@@ -679,11 +699,11 @@
 
   document.getElementById('rBgm').addEventListener('input', (e) => {
     document.getElementById('vBgm').textContent = e.target.value + '%';
-    bgmAudio.volume = e.target.value / 100;
+    if (bgmGain && audioCtx) bgmGain.gain.setTargetAtTime(e.target.value / 100, audioCtx.currentTime, 0.03);
   });
   document.getElementById('rBell').addEventListener('input', (e) => {
     document.getElementById('vBell').textContent = e.target.value + '%';
-    if (bellGain) bellGain.gain.value = (e.target.value / 100) * 0.25;
+    if (bellGain && audioCtx) bellGain.gain.setTargetAtTime((e.target.value / 100) * 0.25, audioCtx.currentTime, 0.03);
   });
 
   // --- Hotspot Lore Interaction ---
