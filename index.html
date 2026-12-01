@@ -36,6 +36,17 @@
     background: #080914;
   }
 
+  @media (orientation: portrait) and (max-width: 900px) {
+    .stage {
+      width: 100vh;
+      width: 100dvh;
+      height: 100vw;
+      height: 100dvw;
+      transform: rotate(90deg) translateY(-100%);
+      transform-origin: top left;
+    }
+  }
+
   .bg-img {
     position: absolute;
     inset: 0;
@@ -417,13 +428,14 @@
 
   // --- Particle Canvas ---
   const canvas = document.getElementById('fx');
+  const stageEl = document.getElementById('stage');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0;
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth;
-    H = window.innerHeight;
+    W = stageEl.clientWidth || window.innerWidth;
+    H = stageEl.clientHeight || window.innerHeight;
     canvas.width = W * dpr;
     canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -697,7 +709,11 @@
       loreCard.classList.add('show');
 
       const rect = el.getBoundingClientRect();
-      ripples.push({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, rad: 8, alpha: 0.9 });
+      const sRect = stageEl.getBoundingClientRect();
+      const isRot = window.matchMedia('(orientation: portrait) and (max-width: 900px)').matches;
+      const rx = isRot ? (rect.top - sRect.top + rect.height / 2) : (rect.left + rect.width / 2);
+      const ry = isRot ? (sRect.right - rect.left - rect.width / 2) : (rect.top + rect.height / 2);
+      ripples.push({ x: rx, y: ry, rad: 8, alpha: 0.9 });
 
       if (soundOn) playSpotSound(item.sound);
     });
@@ -708,7 +724,11 @@
   });
 
   stage.addEventListener('click', (e) => {
-    ripples.push({ x: e.clientX, y: e.clientY, rad: 4, alpha: 0.7 });
+    const sRect = stageEl.getBoundingClientRect();
+    const isRot = window.matchMedia('(orientation: portrait) and (max-width: 900px)').matches;
+    const rx = isRot ? (e.clientY - sRect.top) : e.clientX;
+    const ry = isRot ? (sRect.right - e.clientX) : e.clientY;
+    ripples.push({ x: rx, y: ry, rad: 4, alpha: 0.7 });
   });
 })();
 </script>
