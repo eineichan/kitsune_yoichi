@@ -54,9 +54,10 @@
     height: 100%;
     object-fit: cover;
     object-position: center;
-    transition: filter 1.6s ease, transform 12s ease;
+    transition: opacity 0.55s ease, filter 1.6s ease, transform 12s ease;
     transform: scale(1.015);
   }
+  .bg-img.fading { opacity: 0.15; }
 
   .moon-tint {
     position: absolute;
@@ -291,23 +292,122 @@
     cursor: pointer;
   }
 
-  .progress-pill {
+  .bottom-left {
     position: absolute;
     left: max(18px, env(safe-area-inset-left));
     bottom: max(18px, env(safe-area-inset-bottom));
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    z-index: 20;
+    transition: opacity 0.5s ease;
+  }
+
+  .progress-pill {
     background: var(--glass);
     backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--border);
     border-radius: 999px;
-    padding: 7px 13px;
+    padding: 8px 13px;
     font-size: 12px;
     color: var(--lavender);
-    transition: opacity 0.5s ease;
+  }
+
+  .map-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(6, 7, 16, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 35;
+    padding: 16px;
+  }
+  .map-overlay.open { display: flex; }
+  .map-card {
+    width: min(560px, 100%);
+    max-height: 92%;
+    overflow-y: auto;
+    background: rgba(14, 16, 32, 0.94);
+    border: 1px solid rgba(245, 216, 154, 0.35);
+    border-radius: 16px;
+    padding: 16px 18px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.75);
+  }
+  .map-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .map-title {
+    font-size: 15px;
+    color: var(--gold);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+  .map-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .map-canvas-wrap {
+    position: relative;
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 216, 154, 0.22);
+    background: radial-gradient(circle at 50% 18%, rgba(168, 196, 255, 0.14), rgba(10, 12, 26, 0.96) 70%);
+    overflow: hidden;
+  }
+  .map-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .map-node { cursor: pointer; transition: opacity 0.2s ease; }
+  .map-node:hover { opacity: 0.9; }
+  .map-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .map-btn {
+    text-align: left;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .map-btn:hover { background: rgba(245, 216, 154, 0.1); border-color: rgba(245, 216, 154, 0.5); }
+  .map-btn.current {
+    background: rgba(245, 216, 154, 0.15);
+    border-color: var(--gold);
+  }
+  .map-btn-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--gold);
+  }
+  .map-btn-desc {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
   }
 
   .ui-hidden .title-block,
   .ui-hidden .hotspot,
-  .ui-hidden .progress-pill,
+  .ui-hidden .bottom-left,
   .ui-hidden .lore-card,
   .ui-hidden .mixer,
   .ui-hidden .hideable-btn {
@@ -323,26 +423,12 @@
   <canvas id="fx"></canvas>
 
   <div class="title-block">
-    <div class="title-en">Moonlit Fox Night Market</div>
-    <div class="title-jp">月明かりの社、百年に一度ひらく夜市</div>
-    <div class="subtitle-jp">光る場所をタップすると、夜市の記憶と音がひらきます</div>
+    <div class="title-en" id="sceneEn">Moonlit Fox Night Market · Scene 1</div>
+    <div class="title-jp" id="sceneTitle">月明かりの社、百年に一度ひらく夜市</div>
+    <div class="subtitle-jp" id="sceneSub">光る場所をタップすると、夜市の記憶と音がひらきます</div>
   </div>
 
-  <button class="hotspot" style="left: 29%; top: 15%;" data-id="moon" aria-label="満月">
-    <span class="tag">🌕 百年の満月</span>
-  </button>
-  <button class="hotspot" style="left: 88%; top: 24%;" data-id="chime" aria-label="ガラス風鈴">
-    <span class="tag">🎐 ガラス風鈴</span>
-  </button>
-  <button class="hotspot" style="left: 55%; top: 45%;" data-id="mask" aria-label="狐のお面">
-    <span class="tag">🦊 狐のお面</span>
-  </button>
-  <button class="hotspot" style="left: 9%; top: 75%;" data-id="lantern" aria-label="石灯籠">
-    <span class="tag">🏮 石灯籠</span>
-  </button>
-  <button class="hotspot" style="left: 34%; top: 70%;" data-id="stairs" aria-label="夜市の石段">
-    <span class="tag">⛩️ 賑わう石段</span>
-  </button>
+  <div id="hotspotsLayer"></div>
 
   <div class="lore-card" id="loreCard">
     <div class="lore-head">
@@ -352,7 +438,61 @@
     <div class="lore-body" id="loreBody"></div>
   </div>
 
-  <div class="progress-pill" id="progressPill">夜市の記憶：0 / 5</div>
+  <div class="bottom-left">
+    <div class="progress-pill" id="progressPill">夜市の記憶：0 / 17</div>
+    <button class="btn hideable-btn" id="btnMap">🗺️ 境内の地図</button>
+  </div>
+
+  <div class="map-overlay" id="mapOverlay">
+    <div class="map-card">
+      <div class="map-head">
+        <div class="map-title">🗺️ 月明かりの社 境内案内図</div>
+        <button class="lore-close" id="mapClose" aria-label="地図を閉じる">✕</button>
+      </div>
+      <div class="map-sub">行きたい場所をタップすると、葛乃と一緒に場面を移動できます（青い狐火が現在地）</div>
+      <div class="map-canvas-wrap">
+        <svg class="map-svg" viewBox="0 0 520 220" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="foxfire" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#b8e1ff"/>
+              <stop offset="55%" stop-color="#4ea8ff" stop-opacity="0.7"/>
+              <stop offset="100%" stop-color="#4ea8ff" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <!-- Mountain & Path -->
+          <path d="M 35 190 Q 155 155 215 118 T 355 78 T 455 44" fill="none" stroke="rgba(245,216,154,0.45)" stroke-width="2.5" stroke-dasharray="5 5"/>
+          <circle cx="458" cy="36" r="14" fill="rgba(245,216,154,0.16)" stroke="rgba(245,216,154,0.45)" stroke-width="1"/>
+          <text x="458" y="40" text-anchor="middle" fill="#f5d89a" font-size="11">🌕</text>
+          <!-- Nodes -->
+          <g class="map-node" data-scene="scene1" transform="translate(65,176)">
+            <circle class="node-glow" r="22" fill="url(#foxfire)" opacity="0"/>
+            <circle r="11" fill="#181b36" stroke="#f5d89a" stroke-width="1.6"/>
+            <text y="4" text-anchor="middle" fill="#f5d89a" font-size="11">一</text>
+            <text y="26" text-anchor="middle" fill="#f3efe6" font-size="10.5">高台の石段</text>
+          </g>
+          <g class="map-node" data-scene="scene2" transform="translate(195,126)">
+            <circle class="node-glow" r="22" fill="url(#foxfire)" opacity="0"/>
+            <circle r="11" fill="#181b36" stroke="#f5d89a" stroke-width="1.6"/>
+            <text y="4" text-anchor="middle" fill="#f5d89a" font-size="11">二</text>
+            <text y="26" text-anchor="middle" fill="#f3efe6" font-size="10.5">赤い鳥居と屋台</text>
+          </g>
+          <g class="map-node" data-scene="scene3" transform="translate(328,84)">
+            <circle class="node-glow" r="22" fill="url(#foxfire)" opacity="0"/>
+            <circle r="11" fill="#181b36" stroke="#f5d89a" stroke-width="1.6"/>
+            <text y="4" text-anchor="middle" fill="#f5d89a" font-size="11">三</text>
+            <text y="26" text-anchor="middle" fill="#f3efe6" font-size="10.5">月見茶屋</text>
+          </g>
+          <g class="map-node" data-scene="scene4" transform="translate(442,50)">
+            <circle class="node-glow" r="22" fill="url(#foxfire)" opacity="0"/>
+            <circle r="11" fill="#181b36" stroke="#f5d89a" stroke-width="1.6"/>
+            <text y="4" text-anchor="middle" fill="#f5d89a" font-size="11">四</text>
+            <text y="26" text-anchor="middle" fill="#f3efe6" font-size="10.5">山頂の本殿</text>
+          </g>
+        </svg>
+      </div>
+      <div class="map-list" id="mapList"></div>
+    </div>
+  </div>
 
   <div class="mixer" id="mixer">
     <div class="track-bar">
@@ -398,33 +538,75 @@
 
 <script>
 (() => {
-  const LORE = {
-    moon: {
-      title: '🌕 百年に一度の満月',
-      body: '百年に一度、この満月が山の社を真上から照らす夜だけ、人と妖の境目がほどける。夜明け前に月が傾くと、夜市は霧のように消えていく。',
-      sound: 'moon'
+  const SCENES = [
+    {
+      id: 'scene1',
+      num: '一',
+      name: '高台の石段',
+      badge: '無料お試し',
+      en: 'Moonlit Fox Night Market · Scene 1',
+      title: '月明かりの社、百年に一度ひらく夜市',
+      sub: '葛乃との出会い — 光る場所をタップすると記憶がひらきます',
+      img: 'bg.jpg',
+      spots: [
+        { id: 's1_moon', x: 29, y: 15, tag: '🌕 百年の満月', title: '🌕 百年に一度の満月', body: '百年に一度、この満月が山の社を真上から照らす夜だけ、人と妖の境目がほどける。夜明け前に月が傾くと、夜市は霧のように消えていく。', sound: 'moon' },
+        { id: 's1_chime', x: 88, y: 24, tag: '🎐 ガラス風鈴', title: '🎐 星を閉じ込めたガラス風鈴', body: '軒先に揺れる透明な風鈴は、夜風に触れるたびに涼やかな音を鳴らす。「百年前も、こうして同じ音を聴いていたんだよ」と少女が小さく呟く。', sound: 'chime' },
+        { id: 's1_mask', x: 55, y: 45, tag: '🦊 葛乃のお面', title: '🦊 案内人の少女・葛乃（くずの）', body: '「迷い込んだの？ 私の名は葛乃。……ねぇ、夜明けの鐘が鳴るまで、少しだけ私の約束探しに付き合ってくれる？」', sound: 'mask' },
+        { id: 's1_lantern', x: 9, y: 75, tag: '🏮 石灯籠', title: '🏮 琥珀色の石灯籠', body: '人の灯した火ではなく、山の精霊が分け与えた温かいあかり。石段の途中で立ち止まる旅人の足元を、朝まで静かに守り続ける。', sound: 'lantern' },
+        { id: 's1_stairs', x: 34, y: 70, tag: '⛩️ 賑わう石段', title: '⛩️ 鳥居の向こうの夜市', body: '赤い鳥居をくぐった先では、狐のお面をつけた参拝客たちが笑い合い、青い狐火が提灯のように石段を彩っている。地図から奥へ進もう。', sound: 'stairs' }
+      ]
     },
-    chime: {
-      title: '🎐 星を閉じ込めたガラス風鈴',
-      body: '屋台に並ぶ透明な風鈴は、夜風に触れるたびに涼やかな音を鳴らす。願いを書いた短冊は、朝になると青い光になって空へ昇るという。',
-      sound: 'chime'
+    {
+      id: 'scene2',
+      num: '二',
+      name: '赤い鳥居と屋台通り',
+      badge: '第2章',
+      en: 'Torii & Festival Stalls · Scene 2',
+      title: '赤い鳥居と屋台通り',
+      sub: 'お面や風鈴の屋台から、百年前の手がかりが見つかります',
+      img: 'bg-scene2.jpg',
+      spots: [
+        { id: 's2_masks', x: 86, y: 48, tag: '🦊 お面屋の屋台', title: '🦊 古い白狐のお面', body: '店先に並ぶお面の中に、少しだけ角が欠けた古い白狐のお面があった。「これ、百年前にあの子が預けていったままのお面だ」と葛乃が目を伏せる。', sound: 'mask' },
+        { id: 's2_torii', x: 43, y: 36, tag: '⛩️ 大きな朱の鳥居', title: '⛩️ 約束を覚えている鳥居', body: '何重にも連なる朱色の鳥居。柱の根元には、古い墨で「また満月の夜に、ここで」と刻まれた木札がそっと結びつけられていた。', sound: 'stairs' },
+        { id: 's2_fire', x: 19, y: 58, tag: '🔥 青い狐火', title: '🔥 道しるべの狐火', body: '石畳の脇でゆらゆら揺れる青い狐火は、迷った人を温かいお茶のある場所へ導く合図。近づくとひんやりと優しい夜風が頬を撫でた。', sound: 'lantern' },
+        { id: 's2_kuzuno', x: 64, y: 42, tag: '👘 振り返る葛乃', title: '👘 葛乃の言葉', body: '「あっちに蓮の池が見える茶屋があるの。少し歩き疲れたでしょう？ 温かいお茶でも飲みながら話そうか」', sound: 'chime' }
+      ]
     },
-    mask: {
-      title: '🦊 お面を抱えた少女',
-      body: '「迷い込んだの？ なら、夜明けの鐘が鳴るまでゆっくりしていって。」銀の髪に藤の花を挿した少女は、百年前からこの夜市の始まりを見届けている。',
-      sound: 'mask'
+    {
+      id: 'scene3',
+      num: '三',
+      name: '月見茶屋',
+      badge: '第3章',
+      en: 'Moonlit Lotus Teahouse · Scene 3',
+      title: '蓮池のほとり・月見茶屋',
+      sub: '水面に映る月を眺めながら、葛乃が秘密を打ち明けます',
+      img: 'bg-scene3.jpg',
+      spots: [
+        { id: 's3_tea', x: 25, y: 74, tag: '🍵 抹茶と和菓子', title: '🍵 湯気の立つ抹茶と藤の菓子', body: 'ほろ苦くて温かい抹茶と、淡い紫の和菓子。一口含むと、百年という長い時間さえ遠い夢のように穏やかにほどけていく。', sound: 'lantern' },
+        { id: 's3_pond', x: 42, y: 50, tag: '🪷 蓮池の満月', title: '🪷 水鏡に浮かぶ二つの月', body: '波ひとつない蓮池に、空の満月と青い狐火がくっきり映っている。「百年待つのって、実はそんなに寂しくないんだよ」と葛乃は笑った。', sound: 'moon' },
+        { id: 's3_wisteria', x: 16, y: 20, tag: '🌸 軒先の藤棚', title: '🌸 季節外れの藤の花', body: 'この山では百年に一度の夜だけ藤が咲く。「また会えたときにすぐ気づけるように、あの人の好きな紫を覚えているの」', sound: 'chime' },
+        { id: 's3_kuzuno', x: 70, y: 40, tag: '🦊 葛乃の打ち明け話', title: '🦊 「恋しくば、尋ね来てみよ」', body: '「昔ね、人として生きられなかった狐が、大切な人に『恋しくばまた会いに来て』と歌を残したんだって。私も、ずっとその歌みたいにここで待ってるの」', sound: 'mask' }
+      ]
     },
-    lantern: {
-      title: '🏮 琥珀色の石灯籠',
-      body: '人の灯した火ではなく、山の精霊が分け与えた温かいあかり。石段の途中で立ち止まる旅人の足元を、朝まで静かに守り続ける。',
-      sound: 'lantern'
-    },
-    stairs: {
-      title: '⛩️ 鳥居の向こうの夜市',
-      body: '赤い鳥居をくぐった先では、狐のお面をつけた参拝客たちが笑い合い、青い狐火が提灯のように石段を彩っている。',
-      sound: 'stairs'
+    {
+      id: 'scene4',
+      num: '四',
+      name: '山頂の本殿',
+      badge: '最終章',
+      en: 'Summit Shrine Before Dawn · Scene 4',
+      title: '山頂の本殿（夜明け前）',
+      sub: '満月が傾き、空が薄紫に染まる約束の場所',
+      img: 'bg-scene4.jpg',
+      spots: [
+        { id: 's4_shrine', x: 79, y: 22, tag: '⛩️ しめ縄と本殿', title: '⛩️ 百年の時を繋ぐ本殿', body: '静まり返った本殿の鈴を鳴らすと、澄んだ余韻が夜明け前の山全体に響き渡った。これまでの夜市の記憶がひとつに繋がっていく。', sound: 'stairs' },
+        { id: 's4_fox', x: 13, y: 58, tag: '🦊 狛狐の石像', title: '🦊 社を見守る対の狛狐', body: '赤い前掛けをした二体の狛狐が、じっと東の空を見つめている。百年前に交わされた約束を、いちばん近くで覚えていた証人だ。', sound: 'lantern' },
+        { id: 's4_dawn', x: 30, y: 26, tag: '🌅 夜明け前の満月', title: '🌅 薄紫に滲む山の端', body: '空の縁がほんのり朝焼けの紫に染まりはじめた。もうすぐ夜市の灯りが消える時間——それでも寂しさより、不思議と心が温かかった。', sound: 'moon' },
+        { id: 's4_kuzuno', x: 50, y: 42, tag: '💌 葛乃の笑顔', title: '💌 「また百年後の満月に、ここで」', body: '葛乃がお面を胸に抱えて微笑む。「今夜は一緒に歩いてくれてありがとう。あなたが忘れずにいてくれたら、きっとまた次の満月でも逢えるね」', sound: 'chime' }
+      ]
     }
-  };
+  ];
+
+  const TOTAL_MEMORIES = SCENES.reduce((acc, s) => acc + s.spots.length, 0);
 
   // --- Particle Canvas ---
   const canvas = document.getElementById('fx');
@@ -766,42 +948,125 @@
     if (bellGain && audioCtx) bellGain.gain.setTargetAtTime((e.target.value / 100) * 0.25, audioCtx.currentTime, 0.03);
   });
 
-  // --- Hotspot Lore Interaction ---
+  // --- Multi-Scene Navigation, Map & Hotspot Lore Interaction ---
   const visited = new Set();
+  let currentSceneIdx = 0;
+
+  const bgImg = document.getElementById('bgImg');
+  const sceneEn = document.getElementById('sceneEn');
+  const sceneTitle = document.getElementById('sceneTitle');
+  const sceneSub = document.getElementById('sceneSub');
+  const hotspotsLayer = document.getElementById('hotspotsLayer');
   const loreCard = document.getElementById('loreCard');
   const loreTitle = document.getElementById('loreTitle');
   const loreBody = document.getElementById('loreBody');
   const progressPill = document.getElementById('progressPill');
+  const mapOverlay = document.getElementById('mapOverlay');
+  const mapList = document.getElementById('mapList');
+  const btnMap = document.getElementById('btnMap');
 
-  document.querySelectorAll('.hotspot').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const id = el.dataset.id;
-      const item = LORE[id];
-      if (!item) return;
-
-      visited.add(id);
-      el.classList.add('visited');
-      progressPill.textContent = `夜市の記憶：${visited.size} / 5`;
-
-      loreTitle.textContent = item.title;
-      loreBody.textContent = item.body;
-      loreCard.classList.add('show');
-
-      const rect = el.getBoundingClientRect();
-      const sRect = stageEl.getBoundingClientRect();
-      const isRot = window.matchMedia('(orientation: portrait) and (max-width: 900px)').matches;
-      const rx = isRot ? (rect.top - sRect.top + rect.height / 2) : (rect.left + rect.width / 2);
-      const ry = isRot ? (sRect.right - rect.left - rect.width / 2) : (rect.top + rect.height / 2);
-      ripples.push({ x: rx, y: ry, rad: 8, alpha: 0.9 });
-
-      if (soundOn) playSpotSound(item.sound);
+  function updateProgressUI() {
+    progressPill.textContent = `夜市の記憶：${visited.size} / ${TOTAL_MEMORIES}`;
+    document.querySelectorAll('.map-node').forEach((node) => {
+      const active = node.dataset.scene === SCENES[currentSceneIdx].id;
+      const glow = node.querySelector('.node-glow');
+      if (glow) glow.setAttribute('opacity', active ? '1' : '0');
     });
+    mapList.innerHTML = '';
+    SCENES.forEach((sc, idx) => {
+      const done = sc.spots.filter((sp) => visited.has(sp.id)).length;
+      const b = document.createElement('button');
+      b.className = 'map-btn' + (idx === currentSceneIdx ? ' current' : '');
+      b.innerHTML = `
+        <div class="map-btn-top"><span>${sc.num}. ${sc.name}</span><span>${done}/${sc.spots.length}</span></div>
+        <div class="map-btn-desc">${sc.badge}</div>
+      `;
+      b.addEventListener('click', () => {
+        switchScene(idx);
+        mapOverlay.classList.remove('open');
+      });
+      mapList.appendChild(b);
+    });
+  }
+
+  function renderHotspots(sc) {
+    hotspotsLayer.innerHTML = '';
+    sc.spots.forEach((sp) => {
+      const btn = document.createElement('button');
+      btn.className = 'hotspot' + (visited.has(sp.id) ? ' visited' : '');
+      btn.style.left = sp.x + '%';
+      btn.style.top = sp.y + '%';
+      btn.setAttribute('aria-label', sp.tag);
+      btn.innerHTML = `<span class="tag">${sp.tag}</span>`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        visited.add(sp.id);
+        btn.classList.add('visited');
+        updateProgressUI();
+
+        loreTitle.textContent = sp.title;
+        loreBody.textContent = sp.body;
+        loreCard.classList.add('show');
+
+        const rect = btn.getBoundingClientRect();
+        const sRect = stageEl.getBoundingClientRect();
+        const isRot = window.matchMedia('(orientation: portrait) and (max-width: 900px)').matches;
+        const rx = isRot ? (rect.top - sRect.top + rect.height / 2) : (rect.left + rect.width / 2);
+        const ry = isRot ? (sRect.right - rect.left - rect.width / 2) : (rect.top + rect.height / 2);
+        ripples.push({ x: rx, y: ry, rad: 8, alpha: 0.9 });
+
+        if (soundOn) playSpotSound(sp.sound);
+      });
+      hotspotsLayer.appendChild(btn);
+    });
+  }
+
+  function switchScene(idx) {
+    if (idx === currentSceneIdx && hotspotsLayer.children.length > 0) return;
+    currentSceneIdx = idx;
+    const sc = SCENES[idx];
+    loreCard.classList.remove('show');
+    bgImg.classList.add('fading');
+    setTimeout(() => {
+      bgImg.src = sc.img;
+      bgImg.alt = sc.title;
+      sceneEn.textContent = sc.en;
+      sceneTitle.textContent = sc.title;
+      sceneSub.textContent = sc.sub;
+      renderHotspots(sc);
+      updateProgressUI();
+      bgImg.classList.remove('fading');
+    }, 240);
+  }
+
+  document.querySelectorAll('.map-node').forEach((node) => {
+    node.addEventListener('click', () => {
+      const idx = SCENES.findIndex((s) => s.id === node.dataset.scene);
+      if (idx >= 0) {
+        switchScene(idx);
+        mapOverlay.classList.remove('open');
+      }
+    });
+  });
+
+  btnMap.addEventListener('click', (e) => {
+    e.stopPropagation();
+    updateProgressUI();
+    mapOverlay.classList.add('open');
+  });
+  document.getElementById('mapClose').addEventListener('click', () => {
+    mapOverlay.classList.remove('open');
+  });
+  mapOverlay.addEventListener('click', (e) => {
+    if (e.target === mapOverlay) mapOverlay.classList.remove('open');
   });
 
   document.getElementById('loreClose').addEventListener('click', () => {
     loreCard.classList.remove('show');
   });
+
+  renderHotspots(SCENES[0]);
+  updateProgressUI();
 
   stage.addEventListener('click', (e) => {
     const sRect = stageEl.getBoundingClientRect();
