@@ -405,9 +405,73 @@
     margin-top: 2px;
   }
 
+  .top-right {
+    position: absolute;
+    top: max(18px, env(safe-area-inset-top));
+    right: max(18px, env(safe-area-inset-right));
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    z-index: 20;
+    transition: opacity 0.5s ease;
+  }
+
+  .foxfire-pill {
+    background: var(--glass);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(110, 175, 255, 0.4);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 12px;
+    color: #b8e1ff;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .shop-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .shop-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .shop-item.owned {
+    border-color: rgba(110, 175, 255, 0.55);
+    background: rgba(110, 175, 255, 0.08);
+  }
+  .shop-name { font-size: 13px; color: var(--gold); font-weight: 600; }
+  .shop-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .omikuji-rank {
+    font-size: 20px;
+    color: var(--gold);
+    font-weight: 600;
+    text-align: center;
+    margin: 8px 0 6px;
+    letter-spacing: 0.12em;
+  }
+  .omikuji-text {
+    font-size: 13.5px;
+    line-height: 1.75;
+    color: var(--text);
+    text-align: center;
+    padding: 8px 6px;
+  }
+
   .ui-hidden .title-block,
   .ui-hidden .hotspot,
   .ui-hidden .bottom-left,
+  .ui-hidden .top-right,
   .ui-hidden .lore-card,
   .ui-hidden .mixer,
   .ui-hidden .hideable-btn {
@@ -438,9 +502,39 @@
     <div class="lore-body" id="loreBody"></div>
   </div>
 
+  <div class="top-right">
+    <div class="foxfire-pill" id="foxfirePill">🔥 狐火：0</div>
+    <button class="btn hideable-btn" id="btnTimer">⏱️ 25:00</button>
+  </div>
+
   <div class="bottom-left">
-    <div class="progress-pill" id="progressPill">夜市の記憶：0 / 17</div>
-    <button class="btn hideable-btn" id="btnMap">🗺️ 境内の地図</button>
+    <div class="progress-pill" id="progressPill">記憶：0 / 17</div>
+    <button class="btn hideable-btn" id="btnMap">🗺️ 地図</button>
+    <button class="btn hideable-btn" id="btnOmikuji">🎴 おみくじ</button>
+    <button class="btn hideable-btn" id="btnDecor">🏮 飾る</button>
+  </div>
+
+  <div class="map-overlay" id="omikujiOverlay">
+    <div class="map-card" style="width: min(440px, 100%);">
+      <div class="map-head">
+        <div class="map-title">🎴 今日の狐おみくじ</div>
+        <button class="lore-close" id="omikujiClose" aria-label="閉じる">✕</button>
+      </div>
+      <div class="omikuji-rank" id="omikujiRank"></div>
+      <div class="omikuji-text" id="omikujiText"></div>
+      <div class="map-sub" id="omikujiSub" style="text-align:center; margin-top:8px; margin-bottom:0;"></div>
+    </div>
+  </div>
+
+  <div class="map-overlay" id="decorOverlay">
+    <div class="map-card" style="width: min(460px, 100%);">
+      <div class="map-head">
+        <div class="map-title">🏮 狐火で夜市を飾る</div>
+        <button class="lore-close" id="decorClose" aria-label="閉じる">✕</button>
+      </div>
+      <div class="map-sub" id="decorSub">記憶を見つけたり作業タイマーを終えると「狐火」が貯まります</div>
+      <div class="shop-grid" id="shopGrid"></div>
+    </div>
   </div>
 
   <div class="map-overlay" id="mapOverlay">
@@ -647,10 +741,33 @@
 
   const ripples = [];
 
+  let extraWisps = [];
+  let extraFireflies = [];
+  const shootingStars = [];
+
+  function syncDecorParticles(decorState) {
+    if (decorState.moreWisps && extraWisps.length === 0) {
+      extraWisps = Array.from({ length: 18 }, () => ({
+        x: Math.random() * W, y: Math.random() * H,
+        r: 2.5 + Math.random() * 4.5,
+        vx: (Math.random() - 0.5) * 0.28, vy: -0.18 - Math.random() * 0.35,
+        phase: Math.random() * Math.PI * 2, gold: false
+      }));
+    }
+    if (decorState.goldenFireflies && extraFireflies.length === 0) {
+      extraFireflies = Array.from({ length: 20 }, () => ({
+        x: Math.random() * W, y: Math.random() * H,
+        r: 2 + Math.random() * 3.5,
+        vx: (Math.random() - 0.5) * 0.35, vy: -0.08 - Math.random() * 0.2,
+        phase: Math.random() * Math.PI * 2, gold: true
+      }));
+    }
+  }
+
   function drawFX(t) {
     ctx.clearRect(0, 0, W, H);
 
-    for (const w of wisps) {
+    for (const w of wisps.concat(extraWisps, extraFireflies)) {
       w.x += w.vx + Math.sin(t * 0.001 + w.phase) * 0.18;
       w.y += w.vy;
       if (w.y < -20) { w.y = H + 20; w.x = Math.random() * W; }
@@ -689,6 +806,29 @@
       ctx.ellipse(0, 0, p.s, p.s * 0.52, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    }
+
+    if (decorStateRef.shootingStars) {
+      if (Math.random() < 0.006 && shootingStars.length < 2) {
+        shootingStars.push({
+          x: Math.random() * W * 0.8 + W * 0.1,
+          y: Math.random() * H * 0.25,
+          vx: -6 - Math.random() * 4,
+          vy: 2.5 + Math.random() * 2,
+          life: 1.0
+        });
+      }
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const s = shootingStars[i];
+        s.x += s.vx; s.y += s.vy; s.life -= 0.025;
+        if (s.life <= 0) { shootingStars.splice(i, 1); continue; }
+        ctx.strokeStyle = `rgba(255, 244, 214, ${s.life * 0.85})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(s.x - s.vx * 5, s.y - s.vy * 5);
+        ctx.stroke();
+      }
     }
 
     for (let i = ripples.length - 1; i >= 0; i--) {
@@ -948,9 +1088,29 @@
     if (bellGain && audioCtx) bellGain.gain.setTargetAtTime((e.target.value / 100) * 0.25, audioCtx.currentTime, 0.03);
   });
 
-  // --- Multi-Scene Navigation, Map & Hotspot Lore Interaction ---
-  const visited = new Set();
+  // --- Save State, Foxfire, Focus Timer, Daily Omikuji & Decor Shop ---
+  const SAVE_KEY = 'kitsune_yoichi_save_v1';
+  const saved = (() => {
+    try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch { return {}; }
+  })();
+
+  const visited = new Set(Array.isArray(saved.visited) ? saved.visited : []);
+  let foxfire = Number.isFinite(saved.foxfire) ? saved.foxfire : 0;
+  const decorState = Object.assign({ moreWisps: false, goldenFireflies: false, shootingStars: false, epilogue: false }, saved.decor || {});
+  const decorStateRef = decorState;
+  let lastOmikuji = saved.omikuji || null; // { date, rank, text }
   let currentSceneIdx = 0;
+
+  function persist() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        visited: Array.from(visited),
+        foxfire,
+        decor: decorState,
+        omikuji: lastOmikuji
+      }));
+    } catch {}
+  }
 
   const bgImg = document.getElementById('bgImg');
   const sceneEn = document.getElementById('sceneEn');
@@ -961,12 +1121,16 @@
   const loreTitle = document.getElementById('loreTitle');
   const loreBody = document.getElementById('loreBody');
   const progressPill = document.getElementById('progressPill');
+  const foxfirePill = document.getElementById('foxfirePill');
   const mapOverlay = document.getElementById('mapOverlay');
   const mapList = document.getElementById('mapList');
   const btnMap = document.getElementById('btnMap');
 
+  syncDecorParticles(decorState);
+
   function updateProgressUI() {
-    progressPill.textContent = `夜市の記憶：${visited.size} / ${TOTAL_MEMORIES}`;
+    progressPill.textContent = `記憶：${visited.size} / ${TOTAL_MEMORIES}`;
+    foxfirePill.textContent = `🔥 狐火：${foxfire}`;
     document.querySelectorAll('.map-node').forEach((node) => {
       const active = node.dataset.scene === SCENES[currentSceneIdx].id;
       const glow = node.querySelector('.node-glow');
@@ -1000,7 +1164,11 @@
       btn.innerHTML = `<span class="tag">${sp.tag}</span>`;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        visited.add(sp.id);
+        if (!visited.has(sp.id)) {
+          visited.add(sp.id);
+          foxfire += 2;
+          persist();
+        }
         btn.classList.add('visited');
         updateProgressUI();
 
@@ -1020,6 +1188,134 @@
       hotspotsLayer.appendChild(btn);
     });
   }
+
+  // --- Focus Timer (25 min -> +10 Foxfire) ---
+  const btnTimer = document.getElementById('btnTimer');
+  let timerSec = 25 * 60;
+  let timerRunning = false;
+  let timerInterval = null;
+
+  function formatTimer(s) {
+    const m = String(Math.floor(s / 60)).padStart(2, '0');
+    const sec = String(s % 60).padStart(2, '0');
+    return `${m}:${sec}`;
+  }
+
+  btnTimer.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (timerRunning) {
+      timerRunning = false;
+      clearInterval(timerInterval);
+      btnTimer.classList.remove('active');
+      btnTimer.textContent = `⏱️ ${formatTimer(timerSec)}`;
+    } else {
+      timerRunning = true;
+      btnTimer.classList.add('active');
+      timerInterval = setInterval(() => {
+        timerSec--;
+        btnTimer.textContent = `⏱️ ${formatTimer(timerSec)}`;
+        if (timerSec <= 0) {
+          clearInterval(timerInterval);
+          timerRunning = false;
+          timerSec = 25 * 60;
+          btnTimer.classList.remove('active');
+          btnTimer.textContent = '⏱️ 25:00';
+          foxfire += 10;
+          persist();
+          updateProgressUI();
+          if (soundOn) playSpotSound('chime');
+          loreTitle.textContent = '🔥 おつかれさまの狐火 +10';
+          loreBody.textContent = '「25分間、よく頑張ったね」と小夜子が温かいお茶を差し出してくれる。狐火が10灯った！';
+          loreCard.classList.add('show');
+        }
+      }, 1000);
+    }
+  });
+
+  // --- Daily Fox Omikuji ---
+  const OMIKUJI_POOL = [
+    { rank: '🌕 大吉・満月の恵み', text: '「今夜の月は特別きれいだよ。やりたいことから小さくひとつ、手をつけてみようか」' },
+    { rank: '🦊 狐吉・ほたる火の導き', text: '「迷ったときは、心がふっと軽くなるほうを選んでみて。きっとそっちが近道だよ」' },
+    { rank: '🎐 中吉・風鈴の知らせ', text: '「いい風が吹いてるね。今日は少し肩の力を抜いて、好きな音を聴きながら過ごそう」' },
+    { rank: '🌸 吉・藤の花の約束', text: '「コツコツ積み上げたことは、ちゃんと未来のあなたに繋がってる。小夜子も応援してるよ」' },
+    { rank: '🍵 小吉・月見茶屋の休息', text: '「急がなくて大丈夫。温かい飲み物を一口飲んでから、また歩き出そうね」' }
+  ];
+  const omikujiOverlay = document.getElementById('omikujiOverlay');
+  document.getElementById('btnOmikuji').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const today = new Date().toISOString().slice(0, 10);
+    let earned = false;
+    if (!lastOmikuji || lastOmikuji.date !== today) {
+      const pick = OMIKUJI_POOL[Math.floor(Math.random() * OMIKUJI_POOL.length)];
+      lastOmikuji = { date: today, rank: pick.rank, text: pick.text };
+      foxfire += 3;
+      earned = true;
+      persist();
+      updateProgressUI();
+    }
+    document.getElementById('omikujiRank').textContent = lastOmikuji.rank;
+    document.getElementById('omikujiText').textContent = lastOmikuji.text;
+    document.getElementById('omikujiSub').textContent = earned ? '✨ 今日のおみくじ特典：狐火 +3' : '本日の運勢（また明日ひけます）';
+    omikujiOverlay.classList.add('open');
+    if (soundOn) playSpotSound('chime');
+  });
+  document.getElementById('omikujiClose').addEventListener('click', () => omikujiOverlay.classList.remove('open'));
+  omikujiOverlay.addEventListener('click', (e) => { if (e.target === omikujiOverlay) omikujiOverlay.classList.remove('open'); });
+
+  // --- Decor Shop ---
+  const SHOP_ITEMS = [
+    { key: 'moreWisps', name: '🔥 青い狐火を増やす', desc: '夜市の宙に舞う青い狐火が2倍になります', cost: 5 },
+    { key: 'goldenFireflies', name: '✨ 金色の蛍を呼ぶ', desc: '画面全体に温かな金色の光粒が舞い始めます', cost: 8 },
+    { key: 'shootingStars', name: '🌠 夜空に流れ星', desc: 'ときおり満月の空を流れ星が横切ります', cost: 12 },
+    { key: 'epilogue', name: '💌 小夜子の後日談を読む', desc: '夜市の記憶を集めたあとの特別な小話が開きます', cost: 15 }
+  ];
+  const decorOverlay = document.getElementById('decorOverlay');
+  const shopGrid = document.getElementById('shopGrid');
+
+  function renderShop() {
+    shopGrid.innerHTML = '';
+    SHOP_ITEMS.forEach((item) => {
+      const owned = !!decorState[item.key];
+      const row = document.createElement('div');
+      row.className = 'shop-item' + (owned ? ' owned' : '');
+      const btnText = owned ? (item.key === 'epilogue' ? '読む 📖' : '灯っている ✨') : `🔥 ${item.cost}`;
+      row.innerHTML = `
+        <div>
+          <div class="shop-name">${item.name}</div>
+          <div class="shop-desc">${item.desc}</div>
+        </div>
+        <button class="track-next" style="white-space:nowrap;">${btnText}</button>
+      `;
+      row.querySelector('button').addEventListener('click', () => {
+        if (owned) {
+          if (item.key === 'epilogue') {
+            decorOverlay.classList.remove('open');
+            loreTitle.textContent = '💌 特別記憶：百一年目の朝に';
+            loreBody.textContent = '「ほんとうはね、ずっと一人じゃ寂しかったんだ。でもあなたがまたここに来てくれるなら、次の百年も楽しく待てそうだよ」——小夜子がそっとお面を差し出した。';
+            loreCard.classList.add('show');
+          }
+          return;
+        }
+        if (foxfire < item.cost) return;
+        foxfire -= item.cost;
+        decorState[item.key] = true;
+        persist();
+        syncDecorParticles(decorState);
+        updateProgressUI();
+        renderShop();
+        if (soundOn) playSpotSound('moon');
+      });
+      shopGrid.appendChild(row);
+    });
+  }
+
+  document.getElementById('btnDecor').addEventListener('click', (e) => {
+    e.stopPropagation();
+    renderShop();
+    decorOverlay.classList.add('open');
+  });
+  document.getElementById('decorClose').addEventListener('click', () => decorOverlay.classList.remove('open'));
+  decorOverlay.addEventListener('click', (e) => { if (e.target === decorOverlay) decorOverlay.classList.remove('open'); });
 
   function switchScene(idx) {
     if (idx === currentSceneIdx && hotspotsLayer.children.length > 0) return;
