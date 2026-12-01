@@ -9,7 +9,7 @@
 
   :root {
     --bg: #080914;
-    --glass: rgba(12, 14, 28, 0.72);
+    --glass: rgba(12, 14, 28, 0.76);
     --border: rgba(255, 224, 178, 0.22);
     --gold: #f5d89a;
     --lavender: #d6c8ff;
@@ -227,7 +227,9 @@
     position: absolute;
     right: max(18px, env(safe-area-inset-right));
     bottom: max(64px, calc(env(safe-area-inset-bottom) + 48px));
-    width: min(290px, calc(100vw - 36px));
+    width: min(300px, calc(100vw - 36px));
+    max-height: min(68vh, 420px);
+    overflow-y: auto;
     background: var(--glass);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
@@ -236,7 +238,7 @@
     padding: 14px 16px;
     display: none;
     flex-direction: column;
-    gap: 11px;
+    gap: 10px;
     z-index: 20;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   }
@@ -263,8 +265,8 @@
   .mixer-row {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    font-size: 12px;
+    gap: 3px;
+    font-size: 11.5px;
     color: var(--muted);
   }
   .mixer-row label {
@@ -351,12 +353,28 @@
       <input type="range" id="rBgm" min="0" max="100" value="80">
     </div>
     <div class="mixer-row">
-      <label><span>🍃 山の夜風</span><span id="vWind">35%</span></label>
-      <input type="range" id="rWind" min="0" max="100" value="35">
+      <label><span>🦗 夜道の虫の声</span><span id="vCrickets">35%</span></label>
+      <input type="range" id="rCrickets" min="0" max="100" value="35">
     </div>
     <div class="mixer-row">
-      <label><span>✨ 鈴・風鈴の響き</span><span id="vBell">60%</span></label>
-      <input type="range" id="rBell" min="0" max="100" value="60">
+      <label><span>🌊 山の川のせせらぎ</span><span id="vStream">25%</span></label>
+      <input type="range" id="rStream" min="0" max="100" value="25">
+    </div>
+    <div class="mixer-row">
+      <label><span>🌧️ しとしと夜雨</span><span id="vRain">0%</span></label>
+      <input type="range" id="rRain" min="0" max="100" value="0">
+    </div>
+    <div class="mixer-row">
+      <label><span>🔥 焚き火・かがり火</span><span id="vFire">25%</span></label>
+      <input type="range" id="rFire" min="0" max="100" value="25">
+    </div>
+    <div class="mixer-row">
+      <label><span>🏮 遠くの夜市の賑わい</span><span id="vCrowd">15%</span></label>
+      <input type="range" id="rCrowd" min="0" max="100" value="15">
+    </div>
+    <div class="mixer-row">
+      <label><span>🎐 たまに鳴るガラス風鈴</span><span id="vBell">45%</span></label>
+      <input type="range" id="rBell" min="0" max="100" value="45">
     </div>
   </div>
 
@@ -495,7 +513,7 @@
   }
   requestAnimationFrame(drawFX);
 
-  // --- Two-Track BGM + Ambient Wind + Hotspot Chimes (Default Muted!) ---
+  // --- BGM + 5 CC0 Ambient Loops + Auto Wind Chime (Default Muted!) ---
   const TRACKS = [
     { src: 'audio/moonlit-fox-night-market-1.m4a', label: '🎵 1 / 2：月夜の序幕' },
     { src: 'audio/moonlit-fox-night-market-2.m4a', label: '🎵 2 / 2：狐火の祝祭' }
@@ -510,58 +528,53 @@
     trackIdx = (nextIdx + TRACKS.length) % TRACKS.length;
     bgmAudio.src = TRACKS[trackIdx].src;
     trackLabel.textContent = TRACKS[trackIdx].label;
-    if (soundOn) {
-      bgmAudio.play().catch(() => {});
-    }
+    if (soundOn) bgmAudio.play().catch(() => {});
   }
-  bgmAudio.addEventListener('ended', () => {
-    switchTrack(trackIdx + 1);
+  bgmAudio.addEventListener('ended', () => switchTrack(trackIdx + 1));
+
+  const AMB_CONFIG = [
+    { key: 'crickets', src: 'audio/amb-crickets.mp3', slider: 'rCrickets', label: 'vCrickets', scale: 0.45 },
+    { key: 'stream',   src: 'audio/amb-stream.mp3',   slider: 'rStream',   label: 'vStream',   scale: 0.42 },
+    { key: 'rain',     src: 'audio/amb-rain.mp3',     slider: 'rRain',     label: 'vRain',     scale: 0.45 },
+    { key: 'fire',     src: 'audio/amb-fire.mp3',     slider: 'rFire',     label: 'vFire',     scale: 0.50 },
+    { key: 'crowd',    src: 'audio/amb-crowd.mp3',    slider: 'rCrowd',    label: 'vCrowd',    scale: 0.30 }
+  ];
+  const ambAudios = {};
+  AMB_CONFIG.forEach((cfg) => {
+    const a = new Audio(cfg.src);
+    a.loop = true;
+    a.preload = 'none';
+    const val = document.getElementById(cfg.slider).value / 100;
+    a.volume = val * cfg.scale;
+    ambAudios[cfg.key] = a;
+    document.getElementById(cfg.slider).addEventListener('input', (e) => {
+      document.getElementById(cfg.label).textContent = e.target.value + '%';
+      const v = (e.target.value / 100) * cfg.scale;
+      a.volume = v;
+      if (soundOn) {
+        if (v > 0 && a.paused) a.play().catch(() => {});
+        else if (v === 0 && !a.paused) a.pause();
+      }
+    });
   });
 
+  // Web Audio for gentle wind chimes
   let audioCtx = null;
+  let bellGain = null;
+  let chimeTimer = null;
   let soundOn = false;
-  let windGain, bellGain;
 
-  function initAmbientAudio() {
+  function initBellAudio() {
     if (audioCtx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AC();
-
-    windGain = audioCtx.createGain();
-    windGain.gain.value = 0.35 * 0.12;
-    windGain.connect(audioCtx.destination);
-
     bellGain = audioCtx.createGain();
-    bellGain.gain.value = 0.60 * 0.25;
+    bellGain.gain.value = (document.getElementById('rBell').value / 100) * 0.25;
     bellGain.connect(audioCtx.destination);
-
-    const bufSize = audioCtx.sampleRate * 3;
-    const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
-    const data = buf.getChannelData(0);
-    let b0 = 0, b1 = 0, b2 = 0;
-    for (let i = 0; i < bufSize; i++) {
-      const white = Math.random() * 2 - 1;
-      b0 = 0.997 * b0 + white * 0.029;
-      b1 = 0.985 * b1 + white * 0.032;
-      b2 = 0.950 * b2 + white * 0.048;
-      data[i] = (b0 + b1 + b2) * 0.25;
-    }
-    const noise = audioCtx.createBufferSource();
-    noise.buffer = buf;
-    noise.loop = true;
-
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 420;
-    filter.Q.value = 1.2;
-
-    noise.connect(filter);
-    filter.connect(windGain);
-    noise.start();
   }
 
-  function playTone(freq, dur, dest, type = 'sine', vol = 0.25) {
-    if (!audioCtx || !soundOn) return;
+  function playTone(freq, dur, dest, type = 'sine', vol = 0.22) {
+    if (!audioCtx || !soundOn || !dest) return;
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const g = audioCtx.createGain();
@@ -577,20 +590,36 @@
   }
 
   function playSpotSound(kind) {
-    if (!soundOn) return;
+    if (!soundOn || !bellGain) return;
     if (kind === 'chime') {
-      [1318.5, 1567.98, 1975.53].forEach((f, i) => setTimeout(() => playTone(f, 2.2, bellGain, 'sine', 0.22), i * 110));
+      [1318.5, 1567.98, 1975.53].forEach((f, i) => setTimeout(() => playTone(f, 2.2, bellGain, 'sine', 0.20), i * 110));
     } else if (kind === 'moon') {
-      [493.88, 659.25, 739.99, 987.77].forEach((f, i) => setTimeout(() => playTone(f, 2.8, bellGain, 'triangle', 0.18), i * 120));
+      [493.88, 659.25, 739.99, 987.77].forEach((f, i) => setTimeout(() => playTone(f, 2.8, bellGain, 'triangle', 0.16), i * 120));
     } else if (kind === 'mask') {
-      playTone(587.33, 1.6, bellGain, 'sine', 0.2);
-      setTimeout(() => playTone(880, 2.0, bellGain, 'sine', 0.16), 140);
+      playTone(587.33, 1.6, bellGain, 'sine', 0.18);
+      setTimeout(() => playTone(880, 2.0, bellGain, 'sine', 0.14), 140);
     } else if (kind === 'lantern') {
-      playTone(392.0, 2.4, bellGain, 'triangle', 0.22);
-      setTimeout(() => playTone(587.33, 2.4, bellGain, 'sine', 0.15), 180);
+      playTone(392.0, 2.4, bellGain, 'triangle', 0.18);
+      setTimeout(() => playTone(587.33, 2.4, bellGain, 'sine', 0.14), 180);
     } else {
-      [523.25, 659.25, 783.99].forEach((f, i) => setTimeout(() => playTone(f, 1.9, bellGain, 'sine', 0.18), i * 130));
+      [523.25, 659.25, 783.99].forEach((f, i) => setTimeout(() => playTone(f, 1.9, bellGain, 'sine', 0.16), i * 130));
     }
+  }
+
+  function scheduleNextAutoChime() {
+    if (chimeTimer) clearTimeout(chimeTimer);
+    if (!soundOn) return;
+    const delay = 9000 + Math.random() * 11000;
+    chimeTimer = setTimeout(() => {
+      if (soundOn && bellGain && document.getElementById('rBell').value > 0) {
+        const notes = [1318.5, 1567.98, 1975.53, 2217.46];
+        const f1 = notes[Math.floor(Math.random() * notes.length)];
+        const f2 = notes[Math.floor(Math.random() * notes.length)];
+        playTone(f1, 2.4, bellGain, 'sine', 0.12);
+        setTimeout(() => playTone(f2, 2.6, bellGain, 'sine', 0.10), 160);
+      }
+      scheduleNextAutoChime();
+    }, delay);
   }
 
   // --- UI Controls ---
@@ -602,25 +631,28 @@
   const stage = document.getElementById('stage');
 
   btnSound.addEventListener('click', async () => {
-    initAmbientAudio();
+    initBellAudio();
     if (audioCtx.state === 'suspended') await audioCtx.resume();
     soundOn = !soundOn;
     if (soundOn) {
       btnSound.textContent = '🔊 再生中';
       btnSound.classList.add('active');
-      if (windGain) windGain.gain.value = (document.getElementById('rWind').value / 100) * 0.12;
       bgmAudio.play().catch(() => {});
+      AMB_CONFIG.forEach((cfg) => {
+        const a = ambAudios[cfg.key];
+        if (a.volume > 0) a.play().catch(() => {});
+      });
+      scheduleNextAutoChime();
     } else {
       btnSound.textContent = '🔇 音を流す';
       btnSound.classList.remove('active');
-      if (windGain) windGain.gain.value = 0;
       bgmAudio.pause();
+      AMB_CONFIG.forEach((cfg) => ambAudios[cfg.key].pause());
+      if (chimeTimer) clearTimeout(chimeTimer);
     }
   });
 
-  btnNextTrack.addEventListener('click', () => {
-    switchTrack(trackIdx + 1);
-  });
+  btnNextTrack.addEventListener('click', () => switchTrack(trackIdx + 1));
 
   btnMixer.addEventListener('click', () => {
     mixer.classList.toggle('open');
@@ -636,10 +668,6 @@
   document.getElementById('rBgm').addEventListener('input', (e) => {
     document.getElementById('vBgm').textContent = e.target.value + '%';
     bgmAudio.volume = e.target.value / 100;
-  });
-  document.getElementById('rWind').addEventListener('input', (e) => {
-    document.getElementById('vWind').textContent = e.target.value + '%';
-    if (windGain && soundOn) windGain.gain.value = (e.target.value / 100) * 0.12;
   });
   document.getElementById('rBell').addEventListener('input', (e) => {
     document.getElementById('vBell').textContent = e.target.value + '%';
