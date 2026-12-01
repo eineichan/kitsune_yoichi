@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>狐の夜市 RPG — 小夜子と百年の約束</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&display=swap');
+  :root {
+    --bg: #070812;
+    --glass: rgba(12, 14, 28, 0.88);
+    --border: rgba(245, 216, 154, 0.35);
+    --gold: #f5d89a;
+    --lavender: #d6c8ff;
+    --text: #f3efe6;
+    --muted: rgba(243, 239, 230, 0.72);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', serif;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  .wrap {
+    position: relative;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #070812;
+  }
+  canvas#game {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+  }
+
+  .hud-top {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 10;
+    gap: 8px;
+  }
+  .quest-box {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 12px;
+    max-width: 240px;
+    pointer-events: auto;
+  }
+  .quest-title { color: var(--gold); font-weight: 700; font-size: 11px; margin-bottom: 2px; }
+  .quest-text { color: var(--text); line-height: 1.4; }
+  .hud-btns {
+    display: flex;
+    gap: 6px;
+    pointer-events: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .btn {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    padding: 7px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn.active { border-color: var(--gold); color: var(--gold); background: rgba(245,216,154,0.16); }
+
+  /* RPG Dialogue Box */
+  .dlg-box {
+    position: absolute;
+    left: 50%;
+    bottom: max(145px, calc(env(safe-area-inset-bottom) + 135px));
+    transform: translateX(-50%);
+    width: min(560px, calc(100vw - 24px));
+    background: rgba(10, 12, 26, 0.94);
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    padding: 12px 16px;
+    z-index: 25;
+    display: none;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.75);
+  }
+  .dlg-box.open { display: block; }
+  .dlg-name { color: var(--gold); font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .dlg-text { font-size: 14px; line-height: 1.65; color: var(--text); min-height: 44px; }
+  .dlg-next { text-align: right; font-size: 11px; color: var(--lavender); margin-top: 6px; }
+
+  /* Touch Controls */
+  .pad-area {
+    position: absolute;
+    left: max(16px, env(safe-area-inset-left));
+    bottom: max(18px, env(safe-area-inset-bottom));
+    width: 126px;
+    height: 126px;
+    z-index: 15;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .dpad-btn {
+    background: rgba(14, 17, 36, 0.78);
+    border: 1px solid rgba(245, 216, 154, 0.32);
+    border-radius: 10px;
+    color: var(--gold);
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .dpad-btn:active, .dpad-btn.pressed { background: rgba(245, 216, 154, 0.28); }
+  .dpad-empty { pointer-events: none; }
+
+  .action-area {
+    position: absolute;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(26px, env(safe-area-inset-bottom));
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    z-index: 15;
+  }
+  .btn-a {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(245,216,154,0.28), rgba(14,17,36,0.9));
+    border: 2px solid var(--gold);
+    color: var(--gold);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+  }
+  .btn-a:active { transform: scale(0.94); }
+
+  /* Mixer & Goldfish Modal */
+  .modal-ov {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 6, 14, 0.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    padding: 16px;
+  }
+  .modal-ov.open { display: flex; }
+  .modal-card {
+    width: min(460px, 100%);
+    background: rgba(14, 16, 32, 0.96);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .modal-title { color: var(--gold); font-size: 15px; font-weight: 700; }
+  .close-x { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+  .mixer-row { display: flex; flex-direction: column; gap: 3px; font-size: 12px; margin-top: 8px; }
+  .mixer-row label { display: flex; justify-content: space-between; }
+  input[type="range"] { width: 100%; accent-color: var(--gold); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="game"></canvas>
+
+  <div class="hud-top">
+    <div class="quest-box">
+      <div class="quest-title">🦊 今の目標</div>
+      <div class="quest-text" id="questText">石段の下にいる小夜子に話しかけよう</div>
+    </div>
+    <div class="hud-btns">
+      <button class="btn" id="btnSound">🔇 音ON</button>
+      <button class="btn" id="btnMixer">🎚️ 音</button>
+      <a class="btn" href="index.html">🖼️ 鑑賞版へ</a>
+    </div>
+  </div>
+
+  <div class="dlg-box" id="dlgBox">
+    <div class="dlg-name" id="dlgName">小夜子</div>
+    <div class="dlg-text" id="dlgText"></div>
+    <div class="dlg-next">▼ タップ / スペースで次へ</div>
+  </div>
+
+  <div class="pad-area">
+    <div class="dpad-empty"></div>
+    <button class="dpad-btn" data-dir="up" aria-label="上">▲</button>
+    <div class="dpad-empty"></div>
+    <button class="dpad-btn" data-dir="left" aria-label="左">◀</button>
+    <div class="dpad-empty"></div>
+    <button class="dpad-btn" data-dir="right" aria-label="右">▶</button>
+    <div class="dpad-empty"></div>
+    <button class="dpad-btn" data-dir="down" aria-label="下">▼</button>
+    <div class="dpad-empty"></div>
+  </div>
+
+  <div class="action-area">
+    <button class="btn-a" id="btnAction">話す<br>調べる</button>
+  </div>
+
+  <div class="modal-ov" id="mixerModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">🎵 音とBGMの調整</div>
+        <button class="close-x" id="closeMixer">✕</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--border); font-size:12.5px; color:var(--gold);">
+        <span id="trackLabel">🎵 1 / 3：月夜の序幕</span>
+        <button class="btn" id="btnNextTrack" style="padding:4px 10px;">次の曲へ ⏭</button>
+      </div>
+      <div class="mixer-row">
+        <label><span>🎵 BGM</span><span id="vBgm">80%</span></label>
+        <input type="range" id="rBgm" min="0" max="100" value="80">
+      </div>
+      <div class="mixer-row">
+        <label><span>🏮 屋台の賑わい・虫の声</span><span id="vAmb">35%</span></label>
+        <input type="range" id="rAmb" min="0" max="100" value="35">
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-ov" id="gfModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">🐟 屋台の金魚すくい</div>
+        <button class="close-x" id="closeGf">✕</button>
+      </div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;" id="gfStatus">金魚を5匹すくうと限定BGM「水面の金魚と鈴の音」が解放！</div>
+      <canvas id="gfCanvas" width="420" height="220" style="width:100%; height:auto; background:#0b1d36; border-radius:10px; border:1px solid var(--border); cursor:crosshair;"></canvas>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+        <span style="font-size:12px; color:var(--lavender);" id="gfScore">すくった数：0 / 5 ・ ポイ：3</span>
+        <button class="btn" id="gfRestart">やり直す</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // --- RPG Map (20 cols x 28 rows, tile=36px) ---
+  // 0:grass/tree(blocked), 1:stone path, 2:torii gate(walkable), 3:water(blocked), 4:wooden stall(blocked), 5:shrine floor(walkable)
+  const COLS = 20, ROWS = 28, T = 36;
+  const MAP = [];
+  for (let r = 0; r < ROWS; r++) {
+    const row = [];
+    for (let c = 0; c < COLS; c++) {
+      let tile = 0;
+      if (c >= 8 && c <= 11 && r >= 3 && r <= 25) tile = 1; // main stone avenue
+      if (r >= 2 && r <= 5 && c >= 6 && c <= 13) tile = 5; // summit shrine plaza
+      if (r >= 10 && r <= 13 && c >= 12 && c <= 16) tile = 1; // teahouse path
+      if (r >= 9 && r <= 14 && c >= 15 && c <= 18) tile = 3; // lotus pond
+      if (r === 11 && c >= 13 && c <= 14) tile = 5; // teahouse veranda
+      if ((r === 18 || r === 8) && c >= 8 && c <= 11) tile = 2; // torii gates
+      // stalls along street
+      if ((r === 15 || r === 13) && (c === 6 || c === 7)) tile = 4; // goldfish & mask stalls on left
+      if ((r === 16 || r === 14) && (c === 12 || c === 13)) tile = 4; // lantern stalls on right
+      row.push(tile);
+    }
+    MAP.push(row);
+  }
+  const SOLID = new Set([0, 3, 4]);
+
+  // --- Story State (Saved in localStorage) ---
+  const SAVE_KEY = 'kitsune_yoichi_rpg_v1';
+  const state = (() => {
+    try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch { return {}; }
+  })();
+  const story = Object.assign({
+    metSayoko: false,
+    gotMaskClue: false,
+    wonGoldfish: false,
+    teaTalkDone: false,
+    cleared: false
+  }, state);
+  function saveStory() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(story)); } catch {}
+    updateQuest();
+  }
+
+  function updateQuest() {
+    const el = document.getElementById('questText');
+    if (!story.metSayoko) el.textContent = '石段の先にいる「小夜子」に話しかけよう';
+    else if (!story.gotMaskClue || !story.wonGoldfish) el.textContent = '屋台通りで「お面屋」と「金魚すくい」を回ろう';
+    else if (!story.teaTalkDone) el.textContent = '右手の蓮池「月見茶屋」で小夜子と話そう';
+    else if (!story.cleared) el.textContent = '北の赤い鳥居をくぐり「山頂の本殿」へ行こう';
+    else el.textContent = '✨ 百年の約束を見届けた！（夜市を自由に歩けます）';
+  }
+
+  // --- Player & NPCs ---
+  const player = { x: 9.5 * T, y: 24 * T, dir: 'up', speed: 2.8, step: 0 };
+
+  const NPCS = [
+    { id: 'sayoko_start', x: 10 * T, y: 21 * T, color: '#c4b5fd', label: '小夜子' },
+    { id: 'mask_vendor', x: 7.5 * T, y: 13.5 * T, color: '#fca5a5', label: 'お面屋' },
+    { id: 'goldfish_vendor', x: 7.5 * T, y: 15.5 * T, color: '#7dd3fc', label: '金魚屋' },
+    { id: 'sayoko_tea', x: 14 * T, y: 11.2 * T, color: '#c4b5fd', label: '茶屋の小夜子' },
+    { id: 'shrine_bell', x: 9.5 * T, y: 3.2 * T, color: '#fde68a', label: '本殿の鈴' }
+  ];
+
+  // --- Dialogue Engine ---
+  const dlgBox = document.getElementById('dlgBox');
+  const dlgName = document.getElementById('dlgName');
+  const dlgText = document.getElementById('dlgText');
+  let dlgQueue = [];
+  let dlgCallback = null;
+
+  function showDialogue(lines, onDone) {
+    dlgQueue = lines.slice();
+    dlgCallback = onDone || null;
+    advanceDialogue();
+  }
+  function advanceDialogue() {
+    if (dlgQueue.length === 0) {
+      dlgBox.classList.remove('open');
+      if (dlgCallback) { const cb = dlgCallback; dlgCallback = null; cb(); }
+      return;
+    }
+    const item = dlgQueue.shift();
+    dlgName.textContent = item.name;
+    dlgText.textContent = item.text;
+    dlgBox.classList.add('open');
+  }
+  dlgBox.addEventListener('click', advanceDialogue);
+
+  function interact() {
+    if (dlgBox.classList.contains('open')) { advanceDialogue(); return; }
+    // find nearest NPC within 54px
+    let best = null, bestD = 56;
+    for (const n of NPCS) {
+      const d = Math.hypot((player.x - n.x), (player.y - n.y));
+      if (d < bestD) { best = n; bestD = d; }
+    }
+    if (!best) return;
+
+    if (best.id === 'sayoko_start') {
+      showDialogue([
+        { name: '小夜子', text: '「迷い込んだの？ ここは百年に一度、満月の夜だけ開く狐の夜市だよ。」' },
+        { name: '小夜子', text: '「私はこの山を守る古狐の末裔・小夜子。百年前、人間の『湊（みなと）』と交わした約束の証を探してるの。」' },
+        { name: '小夜子', text: '「屋台通りの『お面屋』と『金魚すくい』を一緒に見て回ってくれる？ 終わったら右手の月見茶屋で待ってるね！」' }
+      ], () => { story.metSayoko = true; saveStory(); });
+    } else if (best.id === 'mask_vendor') {
+      showDialogue([
+        { name: 'お面屋の妖', text: '「おや、懐かしい目をしたお客さんだ。ほら、これを見てみな。」' },
+        { name: 'お面屋の妖', text: '「百年前、小夜子様が病弱な人間の子・湊に預けた『角の欠けた白狐のお面』さ。湊は寿命で次の満月を待てずに旅立っちまったが……」' },
+        { name: 'お面屋の妖', text: '「お稲荷様たちが小夜子様を想って、百年に一度だけこの夜市を開いてるんだ。お前さん、なんだか湊に似てるねぇ。」' }
+      ], () => { story.gotMaskClue = true; saveStory(); });
+    } else if (best.id === 'goldfish_vendor') {
+      showDialogue([
+        { name: '金魚屋の妖', text: '「いらっしゃい！ 5匹すくえたら、お祭りの特別な音楽をプレゼントするよ！」' }
+      ], () => { openGoldfishGame(); });
+    } else if (best.id === 'sayoko_tea') {
+      if (!story.gotMaskClue) {
+        showDialogue([
+          { name: '小夜子', text: '「お茶が冷めないうちに、先にお面屋さんの話も聞いてきてくれる？ 左の屋台通りにあるよ！」' }
+        ]);
+      } else {
+        showDialogue([
+          { name: '小夜子', text: '「……やっぱり、あなただったんだね。お面の形を覚えていたのも、こうして今夜ここへ辿り着いたのも。」' },
+          { name: '小夜子', text: '「湊の魂が百年かけて、約束を果たしに帰ってきてくれたんだね。……寂しかった百年が、今ぜんぶ報われたよ。」' },
+          { name: '小夜子', text: '「さあ、夜明けが近いよ。最後に北の『山頂の本殿』で、一緒に鈴を鳴らそう。」' }
+        ], () => { story.teaTalkDone = true; saveStory(); });
+      }
+    } else if (best.id === 'shrine_bell') {
+      if (!story.teaTalkDone) {
+        showDialogue([
+          { name: '山頂の本殿', text: '立派な鈴が吊るされている。まずは月見茶屋で小夜子と話してから鳴らそう。' }
+        ]);
+      } else {
+        showDialogue([
+          { name: '本殿の鈴', text: 'カラン……と澄んだ鈴の音が夜明け前の山に響き渡った。' },
+          { name: '小夜子', text: '「夜市が終わったら私は社へ還るけれど、もう次の百年をひとりぼっちで待つわけじゃないんだ。」' },
+          { name: '小夜子', text: '「あなたがこの夜の音や景色を思い出してくれたら、いつでもここで逢えるから。……ありがとう、またね！」' }
+        ], () => { story.cleared = true; saveStory(); });
+      }
+    }
+  }
+
+  // --- Controls ---
+  const keys = { up: false, down: false, left: false, right: false };
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'w') keys.up = true;
+    if (e.key === 'ArrowDown' || e.key === 's') keys.down = true;
+    if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); interact(); }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'w') keys.up = false;
+    if (e.key === 'ArrowDown' || e.key === 's') keys.down = false;
+    if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+  });
+
+  document.querySelectorAll('.dpad-btn').forEach((b) => {
+    const dir = b.dataset.dir;
+    const on = (e) => { e.preventDefault(); keys[dir] = true; b.classList.add('pressed'); };
+    const off = () => { keys[dir] = false; b.classList.remove('pressed'); };
+    b.addEventListener('pointerdown', on);
+    b.addEventListener('pointerup', off);
+    b.addEventListener('pointerleave', off);
+    b.addEventListener('pointercancel', off);
+  });
+  document.getElementById('btnAction').addEventListener('click', interact);
+
+  function canWalk(nx, ny) {
+    const margin = 10;
+    const pts = [[nx - margin, ny - margin], [nx + margin, ny - margin], [nx - margin, ny + margin], [nx + margin, ny + margin]];
+    for (const [px, py] of pts) {
+      const c = Math.floor(px / T), r = Math.floor(py / T);
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
+      if (SOLID.has(MAP[r][c])) return false;
+    }
+    return true;
+  }
+
+  // --- Audio (Suno x2 + Poron + Goldfish unlockable, iOS GainNode compatible) ---
+  const ALL_TRACKS = [
+    { type: 'audio', src: 'audio/moonlit-fox-night-market-1.m4a', title: '月夜の序幕' },
+    { type: 'audio', src: 'audio/moonlit-fox-night-market-2.m4a', title: '狐火の祝祭' },
+    { type: 'poron', title: '夜市のぽろん' },
+    { type: 'goldfish', title: '水面の金魚と鈴の音', locked: true }
+  ];
+  function activeTracks() {
+    const list = ALL_TRACKS.filter((t) => !t.locked || story.wonGoldfish);
+    return list.map((t, i) => ({ ...t, label: `🎵 ${i + 1} / ${list.length}：${t.title}` }));
+  }
+  let trackIdx = 0;
+  const bgmAudio = new Audio(ALL_TRACKS[0].src);
+  const crowdAudio = new Audio('audio/amb-crowd.mp3');
+  crowdAudio.loop = true;
+  let audioCtx = null, bgmGain = null, ambGain = null, soundOn = false, poronTimer = null, poronStep = 0;
+
+  function initAudio() {
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+    bgmGain = audioCtx.createGain();
+    bgmGain.gain.value = document.getElementById('rBgm').value / 100;
+    bgmGain.connect(audioCtx.destination);
+    audioCtx.createMediaElementSource(bgmAudio).connect(bgmGain);
+
+    ambGain = audioCtx.createGain();
+    ambGain.gain.value = (document.getElementById('rAmb').value / 100) * 0.35;
+    ambGain.connect(audioCtx.destination);
+    audioCtx.createMediaElementSource(crowdAudio).connect(ambGain);
+  }
+  function playTone(freq, dur, vol) {
+    if (!audioCtx || !bgmGain) return;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(bgmGain);
+    o.start(); o.stop(audioCtx.currentTime + dur + 0.05);
+  }
+  function startSynth(type) {
+    if (poronTimer) clearInterval(poronTimer);
+    const mel = type === 'goldfish' ? [784, 880, 1046.5, 1174.7, 1318.5, 1046.5] : [659.3, 740, 784, 987.8, 784, 659.3];
+    poronTimer = setInterval(() => {
+      if (!soundOn) return;
+      playTone(mel[poronStep % mel.length], 1.5, 0.16);
+      poronStep++;
+    }, type === 'goldfish' ? 500 : 620);
+  }
+  function switchTrack(next) {
+    const list = activeTracks();
+    trackIdx = (next + list.length) % list.length;
+    const t = list[trackIdx];
+    document.getElementById('trackLabel').textContent = t.label;
+    if (t.type === 'audio') {
+      if (poronTimer) clearInterval(poronTimer);
+      bgmAudio.src = t.src;
+      if (soundOn) bgmAudio.play().catch(() => {});
+    } else {
+      bgmAudio.pause();
+      if (soundOn) startSynth(t.type);
+    }
+  }
+  bgmAudio.addEventListener('ended', () => switchTrack(trackIdx + 1));
+  document.getElementById('btnSound').addEventListener('click', async () => {
+    initAudio();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    soundOn = !soundOn;
+    const b = document.getElementById('btnSound');
+    if (soundOn) {
+      b.textContent = '🔊 再生中'; b.classList.add('active');
+      crowdAudio.play().catch(() => {});
+      switchTrack(trackIdx);
+    } else {
+      b.textContent = '🔇 音ON'; b.classList.remove('active');
+      bgmAudio.pause(); crowdAudio.pause();
+      if (poronTimer) clearInterval(poronTimer);
+    }
+  });
+  document.getElementById('btnNextTrack').addEventListener('click', () => switchTrack(trackIdx + 1));
+  document.getElementById('rBgm').addEventListener('input', (e) => {
+    document.getElementById('vBgm').textContent = e.target.value + '%';
+    if (bgmGain && audioCtx) bgmGain.gain.setTargetAtTime(e.target.value / 100, audioCtx.currentTime, 0.03);
+  });
+  document.getElementById('rAmb').addEventListener('input', (e) => {
+    document.getElementById('vAmb').textContent = e.target.value + '%';
+    if (ambGain && audioCtx) ambGain.gain.setTargetAtTime((e.target.value / 100) * 0.35, audioCtx.currentTime, 0.03);
+  });
+  document.getElementById('btnMixer').addEventListener('click', () => document.getElementById('mixerModal').classList.add('open'));
+  document.getElementById('closeMixer').addEventListener('click', () => document.getElementById('mixerModal').classList.remove('open'));
+
+  // --- Goldfish Mini-Game ---
+  const gfModal = document.getElementById('gfModal');
+  const gfCanvas = document.getElementById('gfCanvas');
+  const gfCtx = gfCanvas.getContext('2d');
+  let gfFish = [], gfCaught = 0, gfPoi = 3, gfPlaying = false;
+  function openGoldfishGame() {
+    gfModal.classList.add('open');
+    gfFish = []; gfCaught = 0; gfPoi = 3; gfPlaying = true;
+    document.getElementById('gfScore').textContent = 'すくった数：0 / 5 ・ ポイ：3';
+    document.getElementById('gfStatus').textContent = '金魚を5匹すくうと限定BGM「水面の金魚と鈴の音」が解放！';
+  }
+  document.getElementById('gfRestart').addEventListener('click', openGoldfishGame);
+  document.getElementById('closeGf').addEventListener('click', () => { gfPlaying = false; gfModal.classList.remove('open'); });
+  gfCanvas.addEventListener('click', (e) => {
+    if (!gfPlaying) return;
+    const r = gfCanvas.getBoundingClientRect();
+    const gx = ((e.clientX - r.left) / r.width) * 420;
+    const gy = ((e.clientY - r.top) / r.height) * 220;
+    const hit = gfFish.findIndex((f) => Math.hypot(f.x - gx, f.y - gy) < 25);
+    if (hit >= 0) {
+      gfFish.splice(hit, 1); gfCaught++;
+      if (gfCaught >= 5) {
+        gfPlaying = false;
+        story.wonGoldfish = true;
+        saveStory();
+        document.getElementById('trackLabel').textContent = activeTracks()[trackIdx].label;
+        document.getElementById('gfStatus').textContent = '🎉 成功！限定BGM「水面の金魚と鈴の音」をゲット！';
+      }
+    } else {
+      gfPoi--;
+      if (gfPoi <= 0) { gfPlaying = false; document.getElementById('gfStatus').textContent = '💦 ポイが破れちゃった！「やり直す」で再挑戦'; }
+    }
+    document.getElementById('gfScore').textContent = `すくった数：${gfCaught} / 5 ・ ポイ：${gfPoi}`;
+  });
+
+  // --- Main Render Loop ---
+  function loop(t) {
+    if (!dlgBox.classList.contains('open') && !gfModal.classList.contains('open')) {
+      let dx = 0, dy = 0;
+      if (keys.up) dy -= player.speed;
+      if (keys.down) dy += player.speed;
+      if (keys.left) dx -= player.speed;
+      if (keys.right) dx += player.speed;
+      if (dx !== 0 && canWalk(player.x + dx, player.y)) player.x += dx;
+      if (dy !== 0 && canWalk(player.x, player.y + dy)) player.y += dy;
+    }
+
+    const vw = window.innerWidth, vh = window.innerHeight;
+    ctx.fillStyle = '#070812';
+    ctx.fillRect(0, 0, vw, vh);
+
+    const camX = player.x - vw / 2;
+    const camY = player.y - vh / 2;
+    ctx.save();
+    ctx.translate(-camX, -camY);
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const tile = MAP[r][c];
+        const x = c * T, y = r * T;
+        if (tile === 0) {
+          ctx.fillStyle = '#0f1326';
+          ctx.fillRect(x, y, T, T);
+          if ((r + c) % 3 === 0) {
+            ctx.fillStyle = '#1b2242';
+            ctx.beginPath(); ctx.arc(x + T/2, y + T/2, 11, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (tile === 1) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#272940' : '#23253a';
+          ctx.fillRect(x, y, T, T);
+        } else if (tile === 2) {
+          ctx.fillStyle = '#272940'; ctx.fillRect(x, y, T, T);
+          ctx.fillStyle = '#c83e3b'; ctx.fillRect(x, y + 4, T, 7);
+        } else if (tile === 3) {
+          ctx.fillStyle = '#102542'; ctx.fillRect(x, y, T, T);
+        } else if (tile === 4) {
+          ctx.fillStyle = '#5c3a21'; ctx.fillRect(x + 2, y + 2, T - 4, T - 4);
+          ctx.fillStyle = '#f5d89a'; ctx.fillRect(x + 6, y + 6, 8, 8);
+        } else if (tile === 5) {
+          ctx.fillStyle = '#3b2d4a'; ctx.fillRect(x, y, T, T);
+        }
+      }
+    }
+
+    // Draw NPCs
+    for (const n of NPCS) {
+      ctx.fillStyle = n.color;
+      ctx.beginPath(); ctx.arc(n.x, n.y, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f3efe6';
+      ctx.font = '11px serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(n.label, n.x, n.y - 15);
+    }
+
+    // Draw Player
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath(); ctx.arc(player.x, player.y, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+
+    // Floating blue foxfire particles
+    for (let i = 0; i < 12; i++) {
+      const fx = 280 + Math.sin(t * 0.0007 + i * 2) * 180;
+      const fy = 180 + i * 65 + Math.cos(t * 0.001 + i) * 20;
+      ctx.fillStyle = 'rgba(130, 200, 255, 0.55)';
+      ctx.beginPath(); ctx.arc(fx, fy, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // Goldfish canvas update if open
+    if (gfModal.classList.contains('open') && gfPlaying) {
+      gfCtx.clearRect(0, 0, 420, 220);
+      while (gfFish.length < 6) {
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        gfFish.push({ x: dir > 0 ? -15 : 435, y: 30 + Math.random() * 160, vx: dir * (1.1 + Math.random() * 1.3), color: ['#ff6b57','#ffd166','#8ecae6'][Math.floor(Math.random()*3)] });
+      }
+      for (let i = gfFish.length - 1; i >= 0; i--) {
+        const f = gfFish[i];
+        f.x += f.vx;
+        if (f.x < -30 || f.x > 450) { gfFish.splice(i, 1); continue; }
+        gfCtx.fillStyle = f.color;
+        gfCtx.beginPath(); gfCtx.ellipse(f.x, f.y, 11, 6, 0, 0, Math.PI * 2); gfCtx.fill();
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  updateQuest();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
