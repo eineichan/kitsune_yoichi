@@ -65,7 +65,6 @@
     pointer-events: none;
   }
 
-  /* Title overlay (World Fantasia inspired subtle typography) */
   .title-block {
     position: absolute;
     top: max(22px, env(safe-area-inset-top));
@@ -94,7 +93,6 @@
     margin-top: 4px;
   }
 
-  /* Interactive Hotspots */
   .hotspot {
     position: absolute;
     width: 44px;
@@ -144,7 +142,6 @@
     50% { transform: scale(1.1); opacity: 1; }
   }
 
-  /* Lore / Story Toast */
   .lore-card {
     position: absolute;
     left: 50%;
@@ -193,7 +190,6 @@
     color: var(--text);
   }
 
-  /* Bottom Control Bar */
   .controls {
     position: absolute;
     right: max(18px, env(safe-area-inset-right));
@@ -227,12 +223,11 @@
     color: var(--gold);
   }
 
-  /* Mixer Panel */
   .mixer {
     position: absolute;
     right: max(18px, env(safe-area-inset-right));
     bottom: max(64px, calc(env(safe-area-inset-bottom) + 48px));
-    width: min(270px, calc(100vw - 36px));
+    width: min(290px, calc(100vw - 36px));
     background: var(--glass);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
@@ -246,6 +241,25 @@
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   }
   .mixer.open { display: flex; }
+  .track-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--gold);
+  }
+  .track-next {
+    background: rgba(245, 216, 154, 0.14);
+    border: 1px solid var(--border);
+    color: var(--gold);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-family: inherit;
+    cursor: pointer;
+  }
   .mixer-row {
     display: flex;
     flex-direction: column;
@@ -264,7 +278,6 @@
     cursor: pointer;
   }
 
-  /* Discovered counter */
   .progress-pill {
     position: absolute;
     left: max(18px, env(safe-area-inset-left));
@@ -302,7 +315,6 @@
     <div class="subtitle-jp">光る場所をタップすると、夜市の記憶と音がひらきます</div>
   </div>
 
-  <!-- Hotspots tuned to kitsune-yoichi-v1.png -->
   <button class="hotspot" style="left: 29%; top: 15%;" data-id="moon" aria-label="満月">
     <span class="tag">🌕 百年の満月</span>
   </button>
@@ -330,17 +342,21 @@
   <div class="progress-pill" id="progressPill">夜市の記憶：0 / 5</div>
 
   <div class="mixer" id="mixer">
-    <div class="mixer-row">
-      <label><span>🎹 和ファンタジー・ピアノ</span><span id="vBgm">70%</span></label>
-      <input type="range" id="rBgm" min="0" max="100" value="70">
+    <div class="track-bar">
+      <span id="trackLabel">🎵 1 / 2：月夜の序幕</span>
+      <button class="track-next" id="btnNextTrack">次の曲へ ⏭</button>
     </div>
     <div class="mixer-row">
-      <label><span>🍃 山の夜風</span><span id="vWind">45%</span></label>
-      <input type="range" id="rWind" min="0" max="100" value="45">
+      <label><span>🎵 夜市のBGM</span><span id="vBgm">80%</span></label>
+      <input type="range" id="rBgm" min="0" max="100" value="80">
     </div>
     <div class="mixer-row">
-      <label><span>✨ 狐火と鈴のゆらぎ</span><span id="vBell">55%</span></label>
-      <input type="range" id="rBell" min="0" max="100" value="55">
+      <label><span>🍃 山の夜風</span><span id="vWind">35%</span></label>
+      <input type="range" id="rWind" min="0" max="100" value="35">
+    </div>
+    <div class="mixer-row">
+      <label><span>✨ 鈴・風鈴の響き</span><span id="vBell">60%</span></label>
+      <input type="range" id="rBell" min="0" max="100" value="60">
     </div>
   </div>
 
@@ -381,7 +397,7 @@
     }
   };
 
-  // --- Particle Canvas (Foxfire Wisps + Wisteria Petals + Click Ripples) ---
+  // --- Particle Canvas ---
   const canvas = document.getElementById('fx');
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0;
@@ -422,7 +438,6 @@
   function drawFX(t) {
     ctx.clearRect(0, 0, W, H);
 
-    // Wisps
     for (const w of wisps) {
       w.x += w.vx + Math.sin(t * 0.001 + w.phase) * 0.18;
       w.y += w.vy;
@@ -446,7 +461,6 @@
       ctx.fill();
     }
 
-    // Wisteria Petals
     for (const p of petals) {
       p.x += p.vx;
       p.y += p.vy;
@@ -465,7 +479,6 @@
       ctx.restore();
     }
 
-    // Tap ripples
     for (let i = ripples.length - 1; i >= 0; i--) {
       const r = ripples[i];
       r.rad += 1.6;
@@ -482,40 +495,46 @@
   }
   requestAnimationFrame(drawFX);
 
-  // --- Gentle Web Audio Engine (Default Muted!) ---
+  // --- Two-Track BGM + Ambient Wind + Hotspot Chimes (Default Muted!) ---
+  const TRACKS = [
+    { src: 'audio/moonlit-fox-night-market-1.m4a', label: '🎵 1 / 2：月夜の序幕' },
+    { src: 'audio/moonlit-fox-night-market-2.m4a', label: '🎵 2 / 2：狐火の祝祭' }
+  ];
+  let trackIdx = 0;
+  const bgmAudio = new Audio(TRACKS[0].src);
+  bgmAudio.preload = 'auto';
+  bgmAudio.volume = 0.80;
+
+  const trackLabel = document.getElementById('trackLabel');
+  function switchTrack(nextIdx) {
+    trackIdx = (nextIdx + TRACKS.length) % TRACKS.length;
+    bgmAudio.src = TRACKS[trackIdx].src;
+    trackLabel.textContent = TRACKS[trackIdx].label;
+    if (soundOn) {
+      bgmAudio.play().catch(() => {});
+    }
+  }
+  bgmAudio.addEventListener('ended', () => {
+    switchTrack(trackIdx + 1);
+  });
+
   let audioCtx = null;
   let soundOn = false;
-  let bgmGain, windGain, bellGain;
-  let seqTimer = null;
-  let step = 0;
+  let windGain, bellGain;
 
-  // E minor / G major pentatonic frequencies for gentle nocturnal piano
-  const PROG = [
-    [261.63, 329.63, 392.00, 493.88], // Cmaj7
-    [293.66, 369.99, 440.00, 587.33], // D6
-    [164.81, 246.94, 329.63, 392.00], // Em7
-    [246.94, 293.66, 369.99, 493.88], // Bm7
-  ];
-  const MEL = [659.25, 739.99, 783.99, 987.77, 783.99, 739.99, 659.25, 587.33];
-
-  function initAudio() {
+  function initAmbientAudio() {
     if (audioCtx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AC();
 
-    bgmGain = audioCtx.createGain();
-    bgmGain.gain.value = 0.7 * 0.28;
-    bgmGain.connect(audioCtx.destination);
-
     windGain = audioCtx.createGain();
-    windGain.gain.value = 0.45 * 0.14;
+    windGain.gain.value = 0.35 * 0.12;
     windGain.connect(audioCtx.destination);
 
     bellGain = audioCtx.createGain();
-    bellGain.gain.value = 0.55 * 0.25;
+    bellGain.gain.value = 0.60 * 0.25;
     bellGain.connect(audioCtx.destination);
 
-    // Soft filtered pink-ish wind noise
     const bufSize = audioCtx.sampleRate * 3;
     const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
     const data = buf.getChannelData(0);
@@ -557,24 +576,6 @@
     osc.stop(now + dur + 0.05);
   }
 
-  function startBgmLoop() {
-    if (seqTimer) clearInterval(seqTimer);
-    seqTimer = setInterval(() => {
-      if (!soundOn || !audioCtx) return;
-      const bar = Math.floor(step / 4) % PROG.length;
-      const beat = step % 4;
-      const chord = PROG[bar];
-      if (beat === 0) {
-        chord.forEach((f, i) => setTimeout(() => playTone(f, 3.2, bgmGain, 'triangle', 0.14), i * 45));
-      }
-      if (beat % 2 === 0 || Math.random() < 0.45) {
-        const m = MEL[(step + bar) % MEL.length];
-        playTone(m, 1.8, bgmGain, 'sine', 0.16);
-      }
-      step++;
-    }, 620);
-  }
-
   function playSpotSound(kind) {
     if (!soundOn) return;
     if (kind === 'chime') {
@@ -596,22 +597,29 @@
   const btnSound = document.getElementById('btnSound');
   const btnMixer = document.getElementById('btnMixer');
   const btnHideUi = document.getElementById('btnHideUi');
+  const btnNextTrack = document.getElementById('btnNextTrack');
   const mixer = document.getElementById('mixer');
   const stage = document.getElementById('stage');
 
   btnSound.addEventListener('click', async () => {
-    initAudio();
+    initAmbientAudio();
     if (audioCtx.state === 'suspended') await audioCtx.resume();
     soundOn = !soundOn;
     if (soundOn) {
       btnSound.textContent = '🔊 再生中';
       btnSound.classList.add('active');
-      startBgmLoop();
+      if (windGain) windGain.gain.value = (document.getElementById('rWind').value / 100) * 0.12;
+      bgmAudio.play().catch(() => {});
     } else {
       btnSound.textContent = '🔇 音を流す';
       btnSound.classList.remove('active');
-      if (seqTimer) clearInterval(seqTimer);
+      if (windGain) windGain.gain.value = 0;
+      bgmAudio.pause();
     }
+  });
+
+  btnNextTrack.addEventListener('click', () => {
+    switchTrack(trackIdx + 1);
   });
 
   btnMixer.addEventListener('click', () => {
@@ -627,11 +635,11 @@
 
   document.getElementById('rBgm').addEventListener('input', (e) => {
     document.getElementById('vBgm').textContent = e.target.value + '%';
-    if (bgmGain) bgmGain.gain.value = (e.target.value / 100) * 0.28;
+    bgmAudio.volume = e.target.value / 100;
   });
   document.getElementById('rWind').addEventListener('input', (e) => {
     document.getElementById('vWind').textContent = e.target.value + '%';
-    if (windGain) windGain.gain.value = (e.target.value / 100) * 0.14;
+    if (windGain && soundOn) windGain.gain.value = (e.target.value / 100) * 0.12;
   });
   document.getElementById('rBell').addEventListener('input', (e) => {
     document.getElementById('vBell').textContent = e.target.value + '%';
