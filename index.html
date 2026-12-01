@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>月明かりの社、百年に一度ひらく夜市</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;1,400&display=swap');
+
+  :root {
+    --bg: #080914;
+    --glass: rgba(12, 14, 28, 0.72);
+    --border: rgba(255, 224, 178, 0.22);
+    --gold: #f5d89a;
+    --lavender: #d6c8ff;
+    --text: #f3efe6;
+    --muted: rgba(243, 239, 230, 0.72);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .stage {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #080914;
+  }
+
+  .bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: filter 1.6s ease, transform 12s ease;
+    transform: scale(1.015);
+  }
+
+  .moon-tint {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 29% 16%, rgba(180, 200, 255, 0.14), transparent 48%),
+                radial-gradient(circle at 12% 76%, rgba(255, 190, 110, 0.12), transparent 36%);
+    mix-blend-mode: screen;
+    transition: opacity 1.5s ease;
+  }
+
+  canvas#fx {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Title overlay (World Fantasia inspired subtle typography) */
+  .title-block {
+    position: absolute;
+    top: max(22px, env(safe-area-inset-top));
+    left: max(24px, env(safe-area-inset-left));
+    pointer-events: none;
+    text-shadow: 0 2px 18px rgba(0,0,0,0.85);
+    transition: opacity 0.6s ease;
+  }
+  .title-en {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(13px, 1.5vw, 18px);
+    letter-spacing: 0.18em;
+    color: var(--gold);
+    opacity: 0.9;
+    text-transform: uppercase;
+  }
+  .title-jp {
+    font-size: clamp(18px, 2.3vw, 28px);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    margin-top: 2px;
+  }
+  .subtitle-jp {
+    font-size: clamp(11px, 1.1vw, 13px);
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Interactive Hotspots */
+  .hotspot {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+    margin-top: -22px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(245, 216, 154, 0.34) 0%, rgba(168, 196, 255, 0.12) 55%, transparent 72%);
+    border: 1px solid rgba(245, 216, 154, 0.55);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.25s ease, opacity 0.5s ease, box-shadow 0.3s ease;
+    animation: pulse 3.2s infinite ease-in-out;
+  }
+  .hotspot::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff4d6;
+    box-shadow: 0 0 10px 3px rgba(245, 216, 154, 0.85);
+  }
+  .hotspot:hover, .hotspot:active {
+    transform: scale(1.22);
+    box-shadow: 0 0 22px rgba(245, 216, 154, 0.65);
+  }
+  .hotspot .tag {
+    position: absolute;
+    top: -26px;
+    white-space: nowrap;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(10, 12, 24, 0.82);
+    border: 1px solid var(--border);
+    color: var(--gold);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .hotspot:hover .tag, .hotspot.visited .tag { opacity: 0.92; }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.82; }
+    50% { transform: scale(1.1); opacity: 1; }
+  }
+
+  /* Lore / Story Toast */
+  .lore-card {
+    position: absolute;
+    left: 50%;
+    bottom: max(84px, calc(env(safe-area-inset-bottom) + 74px));
+    transform: translateX(-50%) translateY(12px);
+    width: min(560px, calc(100vw - 32px));
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  }
+  .lore-card.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
+  .lore-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .lore-title {
+    font-size: 14px;
+    color: var(--gold);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+  .lore-close {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 16px;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+  .lore-body {
+    font-size: 13.5px;
+    line-height: 1.72;
+    color: var(--text);
+  }
+
+  /* Bottom Control Bar */
+  .controls {
+    position: absolute;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(18px, env(safe-area-inset-bottom));
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    z-index: 20;
+  }
+
+  .btn {
+    background: var(--glass);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: rgba(28, 32, 60, 0.85); border-color: rgba(245, 216, 154, 0.5); }
+  .btn.active {
+    background: rgba(245, 216, 154, 0.2);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Mixer Panel */
+  .mixer {
+    position: absolute;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(64px, calc(env(safe-area-inset-bottom) + 48px));
+    width: min(270px, calc(100vw - 36px));
+    background: var(--glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: none;
+    flex-direction: column;
+    gap: 11px;
+    z-index: 20;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+  .mixer.open { display: flex; }
+  .mixer-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .mixer-row label {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text);
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--gold);
+    cursor: pointer;
+  }
+
+  /* Discovered counter */
+  .progress-pill {
+    position: absolute;
+    left: max(18px, env(safe-area-inset-left));
+    bottom: max(18px, env(safe-area-inset-bottom));
+    background: var(--glass);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 7px 13px;
+    font-size: 12px;
+    color: var(--lavender);
+    transition: opacity 0.5s ease;
+  }
+
+  .ui-hidden .title-block,
+  .ui-hidden .hotspot,
+  .ui-hidden .progress-pill,
+  .ui-hidden .lore-card,
+  .ui-hidden .mixer,
+  .ui-hidden .hideable-btn {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <img src="bg.jpg" alt="月明かりの社、百年に一度ひらく夜市" class="bg-img" id="bgImg">
+  <div class="moon-tint" id="moonTint"></div>
+  <canvas id="fx"></canvas>
+
+  <div class="title-block">
+    <div class="title-en">Moonlit Fox Night Market</div>
+    <div class="title-jp">月明かりの社、百年に一度ひらく夜市</div>
+    <div class="subtitle-jp">光る場所をタップすると、夜市の記憶と音がひらきます</div>
+  </div>
+
+  <!-- Hotspots tuned to kitsune-yoichi-v1.png -->
+  <button class="hotspot" style="left: 29%; top: 15%;" data-id="moon" aria-label="満月">
+    <span class="tag">🌕 百年の満月</span>
+  </button>
+  <button class="hotspot" style="left: 88%; top: 24%;" data-id="chime" aria-label="ガラス風鈴">
+    <span class="tag">🎐 ガラス風鈴</span>
+  </button>
+  <button class="hotspot" style="left: 55%; top: 45%;" data-id="mask" aria-label="狐のお面">
+    <span class="tag">🦊 狐のお面</span>
+  </button>
+  <button class="hotspot" style="left: 9%; top: 75%;" data-id="lantern" aria-label="石灯籠">
+    <span class="tag">🏮 石灯籠</span>
+  </button>
+  <button class="hotspot" style="left: 34%; top: 70%;" data-id="stairs" aria-label="夜市の石段">
+    <span class="tag">⛩️ 賑わう石段</span>
+  </button>
+
+  <div class="lore-card" id="loreCard">
+    <div class="lore-head">
+      <div class="lore-title" id="loreTitle"></div>
+      <button class="lore-close" id="loreClose" aria-label="閉じる">✕</button>
+    </div>
+    <div class="lore-body" id="loreBody"></div>
+  </div>
+
+  <div class="progress-pill" id="progressPill">夜市の記憶：0 / 5</div>
+
+  <div class="mixer" id="mixer">
+    <div class="mixer-row">
+      <label><span>🎹 和ファンタジー・ピアノ</span><span id="vBgm">70%</span></label>
+      <input type="range" id="rBgm" min="0" max="100" value="70">
+    </div>
+    <div class="mixer-row">
+      <label><span>🍃 山の夜風</span><span id="vWind">45%</span></label>
+      <input type="range" id="rWind" min="0" max="100" value="45">
+    </div>
+    <div class="mixer-row">
+      <label><span>✨ 狐火と鈴のゆらぎ</span><span id="vBell">55%</span></label>
+      <input type="range" id="rBell" min="0" max="100" value="55">
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="btnSound">🔇 音を流す</button>
+    <button class="btn hideable-btn" id="btnMixer">🎚️ 音調整</button>
+    <button class="btn" id="btnHideUi">👁️ 鑑賞モード</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const LORE = {
+    moon: {
+      title: '🌕 百年に一度の満月',
+      body: '百年に一度、この満月が山の社を真上から照らす夜だけ、人と妖の境目がほどける。夜明け前に月が傾くと、夜市は霧のように消えていく。',
+      sound: 'moon'
+    },
+    chime: {
+      title: '🎐 星を閉じ込めたガラス風鈴',
+      body: '屋台に並ぶ透明な風鈴は、夜風に触れるたびに涼やかな音を鳴らす。願いを書いた短冊は、朝になると青い光になって空へ昇るという。',
+      sound: 'chime'
+    },
+    mask: {
+      title: '🦊 お面を抱えた少女',
+      body: '「迷い込んだの？ なら、夜明けの鐘が鳴るまでゆっくりしていって。」銀の髪に藤の花を挿した少女は、百年前からこの夜市の始まりを見届けている。',
+      sound: 'mask'
+    },
+    lantern: {
+      title: '🏮 琥珀色の石灯籠',
+      body: '人の灯した火ではなく、山の精霊が分け与えた温かいあかり。石段の途中で立ち止まる旅人の足元を、朝まで静かに守り続ける。',
+      sound: 'lantern'
+    },
+    stairs: {
+      title: '⛩️ 鳥居の向こうの夜市',
+      body: '赤い鳥居をくぐった先では、狐のお面をつけた参拝客たちが笑い合い、青い狐火が提灯のように石段を彩っている。',
+      sound: 'stairs'
+    }
+  };
+
+  // --- Particle Canvas (Foxfire Wisps + Wisteria Petals + Click Ripples) ---
+  const canvas = document.getElementById('fx');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const wisps = Array.from({ length: 22 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: 2 + Math.random() * 4.5,
+    vx: (Math.random() - 0.5) * 0.25,
+    vy: -0.15 - Math.random() * 0.35,
+    phase: Math.random() * Math.PI * 2,
+    gold: Math.random() < 0.3
+  }));
+
+  const petals = Array.from({ length: 16 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    s: 3 + Math.random() * 4,
+    vx: -0.25 - Math.random() * 0.35,
+    vy: 0.35 + Math.random() * 0.45,
+    rot: Math.random() * Math.PI * 2,
+    vrot: (Math.random() - 0.5) * 0.02
+  }));
+
+  const ripples = [];
+
+  function drawFX(t) {
+    ctx.clearRect(0, 0, W, H);
+
+    // Wisps
+    for (const w of wisps) {
+      w.x += w.vx + Math.sin(t * 0.001 + w.phase) * 0.18;
+      w.y += w.vy;
+      if (w.y < -20) { w.y = H + 20; w.x = Math.random() * W; }
+      if (w.x < -20) w.x = W + 20;
+      if (w.x > W + 20) w.x = -20;
+
+      const alpha = 0.35 + 0.35 * Math.sin(t * 0.0022 + w.phase);
+      const grad = ctx.createRadialGradient(w.x, w.y, 0, w.x, w.y, w.r * 5);
+      if (w.gold) {
+        grad.addColorStop(0, `rgba(255, 236, 179, ${alpha})`);
+        grad.addColorStop(0.4, `rgba(245, 196, 110, ${alpha * 0.45})`);
+      } else {
+        grad.addColorStop(0, `rgba(210, 238, 255, ${alpha})`);
+        grad.addColorStop(0.4, `rgba(110, 175, 255, ${alpha * 0.45})`);
+      }
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, w.r * 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Wisteria Petals
+    for (const p of petals) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vrot;
+      if (p.y > H + 15 || p.x < -15) {
+        p.x = Math.random() * (W * 1.2);
+        p.y = -15;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = 'rgba(206, 178, 255, 0.48)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.s, p.s * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Tap ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const r = ripples[i];
+      r.rad += 1.6;
+      r.alpha *= 0.94;
+      if (r.alpha < 0.02) { ripples.splice(i, 1); continue; }
+      ctx.strokeStyle = `rgba(245, 216, 154, ${r.alpha})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.rad, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    requestAnimationFrame(drawFX);
+  }
+  requestAnimationFrame(drawFX);
+
+  // --- Gentle Web Audio Engine (Default Muted!) ---
+  let audioCtx = null;
+  let soundOn = false;
+  let bgmGain, windGain, bellGain;
+  let seqTimer = null;
+  let step = 0;
+
+  // E minor / G major pentatonic frequencies for gentle nocturnal piano
+  const PROG = [
+    [261.63, 329.63, 392.00, 493.88], // Cmaj7
+    [293.66, 369.99, 440.00, 587.33], // D6
+    [164.81, 246.94, 329.63, 392.00], // Em7
+    [246.94, 293.66, 369.99, 493.88], // Bm7
+  ];
+  const MEL = [659.25, 739.99, 783.99, 987.77, 783.99, 739.99, 659.25, 587.33];
+
+  function initAudio() {
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+
+    bgmGain = audioCtx.createGain();
+    bgmGain.gain.value = 0.7 * 0.28;
+    bgmGain.connect(audioCtx.destination);
+
+    windGain = audioCtx.createGain();
+    windGain.gain.value = 0.45 * 0.14;
+    windGain.connect(audioCtx.destination);
+
+    bellGain = audioCtx.createGain();
+    bellGain.gain.value = 0.55 * 0.25;
+    bellGain.connect(audioCtx.destination);
+
+    // Soft filtered pink-ish wind noise
+    const bufSize = audioCtx.sampleRate * 3;
+    const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < bufSize; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.950 * b2 + white * 0.048;
+      data[i] = (b0 + b1 + b2) * 0.25;
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buf;
+    noise.loop = true;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 420;
+    filter.Q.value = 1.2;
+
+    noise.connect(filter);
+    filter.connect(windGain);
+    noise.start();
+  }
+
+  function playTone(freq, dur, dest, type = 'sine', vol = 0.25) {
+    if (!audioCtx || !soundOn) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(vol, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g);
+    g.connect(dest);
+    osc.start(now);
+    osc.stop(now + dur + 0.05);
+  }
+
+  function startBgmLoop() {
+    if (seqTimer) clearInterval(seqTimer);
+    seqTimer = setInterval(() => {
+      if (!soundOn || !audioCtx) return;
+      const bar = Math.floor(step / 4) % PROG.length;
+      const beat = step % 4;
+      const chord = PROG[bar];
+      if (beat === 0) {
+        chord.forEach((f, i) => setTimeout(() => playTone(f, 3.2, bgmGain, 'triangle', 0.14), i * 45));
+      }
+      if (beat % 2 === 0 || Math.random() < 0.45) {
+        const m = MEL[(step + bar) % MEL.length];
+        playTone(m, 1.8, bgmGain, 'sine', 0.16);
+      }
+      step++;
+    }, 620);
+  }
+
+  function playSpotSound(kind) {
+    if (!soundOn) return;
+    if (kind === 'chime') {
+      [1318.5, 1567.98, 1975.53].forEach((f, i) => setTimeout(() => playTone(f, 2.2, bellGain, 'sine', 0.22), i * 110));
+    } else if (kind === 'moon') {
+      [493.88, 659.25, 739.99, 987.77].forEach((f, i) => setTimeout(() => playTone(f, 2.8, bellGain, 'triangle', 0.18), i * 120));
+    } else if (kind === 'mask') {
+      playTone(587.33, 1.6, bellGain, 'sine', 0.2);
+      setTimeout(() => playTone(880, 2.0, bellGain, 'sine', 0.16), 140);
+    } else if (kind === 'lantern') {
+      playTone(392.0, 2.4, bellGain, 'triangle', 0.22);
+      setTimeout(() => playTone(587.33, 2.4, bellGain, 'sine', 0.15), 180);
+    } else {
+      [523.25, 659.25, 783.99].forEach((f, i) => setTimeout(() => playTone(f, 1.9, bellGain, 'sine', 0.18), i * 130));
+    }
+  }
+
+  // --- UI Controls ---
+  const btnSound = document.getElementById('btnSound');
+  const btnMixer = document.getElementById('btnMixer');
+  const btnHideUi = document.getElementById('btnHideUi');
+  const mixer = document.getElementById('mixer');
+  const stage = document.getElementById('stage');
+
+  btnSound.addEventListener('click', async () => {
+    initAudio();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    soundOn = !soundOn;
+    if (soundOn) {
+      btnSound.textContent = '🔊 再生中';
+      btnSound.classList.add('active');
+      startBgmLoop();
+    } else {
+      btnSound.textContent = '🔇 音を流す';
+      btnSound.classList.remove('active');
+      if (seqTimer) clearInterval(seqTimer);
+    }
+  });
+
+  btnMixer.addEventListener('click', () => {
+    mixer.classList.toggle('open');
+    btnMixer.classList.toggle('active');
+  });
+
+  btnHideUi.addEventListener('click', () => {
+    const hidden = stage.classList.toggle('ui-hidden');
+    btnHideUi.textContent = hidden ? '👁️ UI表示' : '👁️ 鑑賞モード';
+    if (hidden) mixer.classList.remove('open');
+  });
+
+  document.getElementById('rBgm').addEventListener('input', (e) => {
+    document.getElementById('vBgm').textContent = e.target.value + '%';
+    if (bgmGain) bgmGain.gain.value = (e.target.value / 100) * 0.28;
+  });
+  document.getElementById('rWind').addEventListener('input', (e) => {
+    document.getElementById('vWind').textContent = e.target.value + '%';
+    if (windGain) windGain.gain.value = (e.target.value / 100) * 0.14;
+  });
+  document.getElementById('rBell').addEventListener('input', (e) => {
+    document.getElementById('vBell').textContent = e.target.value + '%';
+    if (bellGain) bellGain.gain.value = (e.target.value / 100) * 0.25;
+  });
+
+  // --- Hotspot Lore Interaction ---
+  const visited = new Set();
+  const loreCard = document.getElementById('loreCard');
+  const loreTitle = document.getElementById('loreTitle');
+  const loreBody = document.getElementById('loreBody');
+  const progressPill = document.getElementById('progressPill');
+
+  document.querySelectorAll('.hotspot').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = el.dataset.id;
+      const item = LORE[id];
+      if (!item) return;
+
+      visited.add(id);
+      el.classList.add('visited');
+      progressPill.textContent = `夜市の記憶：${visited.size} / 5`;
+
+      loreTitle.textContent = item.title;
+      loreBody.textContent = item.body;
+      loreCard.classList.add('show');
+
+      const rect = el.getBoundingClientRect();
+      ripples.push({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, rad: 8, alpha: 0.9 });
+
+      if (soundOn) playSpotSound(item.sound);
+    });
+  });
+
+  document.getElementById('loreClose').addEventListener('click', () => {
+    loreCard.classList.remove('show');
+  });
+
+  stage.addEventListener('click', (e) => {
+    ripples.push({ x: e.clientX, y: e.clientY, rad: 4, alpha: 0.7 });
+  });
+})();
+</script>
+</body>
+</html>
