@@ -512,6 +512,24 @@
     <button class="btn hideable-btn" id="btnMap">🗺️ 地図</button>
     <button class="btn hideable-btn" id="btnOmikuji">🎴 おみくじ</button>
     <button class="btn hideable-btn" id="btnDecor">🏮 飾る</button>
+    <button class="btn hideable-btn" id="btnGoldfish">🐟 金魚すくい</button>
+  </div>
+
+  <div class="map-overlay" id="goldfishOverlay">
+    <div class="map-card" style="width: min(520px, 100%);">
+      <div class="map-head">
+        <div class="map-title">🐟 屋台の金魚すくい</div>
+        <button class="lore-close" id="goldfishClose" aria-label="閉じる">✕</button>
+      </div>
+      <div class="map-sub" id="gfStatus">金魚をタップして 5匹 すくおう！クリアで限定BGM「水面の金魚と鈴の音」解放</div>
+      <div class="map-canvas-wrap" style="background: radial-gradient(circle at 50% 45%, #122845, #070d1c);">
+        <canvas id="gfCanvas" width="480" height="260" style="display:block; width:100%; height:auto; cursor:crosshair;"></canvas>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+        <span style="font-size:12px; color:var(--lavender);" id="gfScore">すくった数：0 / 5 ・ ポイ：3</span>
+        <button class="track-next" id="gfStartBtn">あそぶ 🏮</button>
+      </div>
+    </div>
   </div>
 
   <div class="map-overlay" id="omikujiOverlay">
@@ -643,11 +661,11 @@
       sub: '小夜子との出会い — 光る場所をタップすると記憶がひらきます',
       img: 'bg.jpg',
       spots: [
-        { id: 's1_moon', x: 29, y: 15, tag: '🌕 百年の満月', title: '🌕 百年に一度の満月', body: '百年に一度、この満月が山の社を真上から照らす夜だけ、人と妖の境目がほどける。夜明け前に月が傾くと、夜市は霧のように消えていく。', sound: 'moon' },
-        { id: 's1_chime', x: 88, y: 24, tag: '🎐 ガラス風鈴', title: '🎐 星を閉じ込めたガラス風鈴', body: '軒先に揺れる透明な風鈴は、夜風に触れるたびに涼やかな音を鳴らす。「百年前も、こうして同じ音を聴いていたんだよ」と少女が小さく呟く。', sound: 'chime' },
-        { id: 's1_mask', x: 55, y: 45, tag: '🦊 小夜子のお面', title: '🦊 案内人の少女・小夜子（さよこ）', body: '「迷い込んだの？ 私の名は小夜子。……ねぇ、夜明けの鐘が鳴るまで、少しだけ私の約束探しに付き合ってくれる？」', sound: 'mask' },
-        { id: 's1_lantern', x: 9, y: 75, tag: '🏮 石灯籠', title: '🏮 琥珀色の石灯籠', body: '人の灯した火ではなく、山の精霊が分け与えた温かいあかり。石段の途中で立ち止まる旅人の足元を、朝まで静かに守り続ける。', sound: 'lantern' },
-        { id: 's1_stairs', x: 34, y: 70, tag: '⛩️ 賑わう石段', title: '⛩️ 鳥居の向こうの夜市', body: '赤い鳥居をくぐった先では、狐のお面をつけた参拝客たちが笑い合い、青い狐火が提灯のように石段を彩っている。地図から奥へ進もう。', sound: 'stairs' }
+        { id: 's1_moon', x: 29, y: 15, tag: '🌕 百年の満月', title: '🌕 お稲荷様が開く百年に一度の夜', body: '古狐の末裔である小夜子がひとりぼっちにならぬよう、山の神様と妖たちが百年に一度だけ霊力を集めて開いてくれる、人ともう一度逢える優しい夜市。', sound: 'moon' },
+        { id: 's1_chime', x: 88, y: 24, tag: '🎐 ガラス風鈴', title: '🎐 百年前と同じ風鈴の音', body: '「この音、聴いたことがある気がする……」と胸がふっと温かくなる。「百年前、病気で外に出られなかったあの子に、私がお祭りの音を届けてたんだ」と小夜子が呟く。', sound: 'chime' },
+        { id: 's1_mask', x: 55, y: 45, tag: '🦊 小夜子のお面', title: '🦊 古狐の少女・小夜子（さよこ）', body: '「私はこの山を守る狐の末裔・小夜子。百年前に『また満月の夜に』と約束した人を探してるの。……ねぇ、不思議とあなた、その人に目がそっくりだね」', sound: 'mask' },
+        { id: 's1_lantern', x: 9, y: 75, tag: '🏮 石灯籠', title: '🏮 迷い人だけを招く灯り', body: 'この夜市に迷い込めるのは、百年前の約束に縁を持つ者だけ。石灯籠の火は、長い時を越えて帰ってきた魂をそっと導いている。', sound: 'lantern' },
+        { id: 's1_stairs', x: 34, y: 70, tag: '⛩️ 賑わう石段', title: '⛩️ 妖たちが用意したお祭り', body: '赤い鳥居の先では、狐のお面をつけた妖たちが「今夜こそ逢えますように」と屋台を並べ、夜明けまで小さな祝祭を続けている。', sound: 'stairs' }
       ]
     },
     {
@@ -657,13 +675,13 @@
       badge: '第2章',
       en: 'Torii & Festival Stalls · Scene 2',
       title: '赤い鳥居と屋台通り',
-      sub: 'お面や風鈴の屋台から、百年前の手がかりが見つかります',
+      sub: 'お面や風鈴の屋台から、百年前の「湊」との約束が見えてきます',
       img: 'bg-scene2.jpg',
       spots: [
-        { id: 's2_masks', x: 86, y: 48, tag: '🦊 お面屋の屋台', title: '🦊 古い白狐のお面', body: '店先に並ぶお面の中に、少しだけ角が欠けた古い白狐のお面があった。「これ、百年前にあの子が預けていったままのお面だ」と小夜子が目を伏せる。', sound: 'mask' },
-        { id: 's2_torii', x: 43, y: 36, tag: '⛩️ 大きな朱の鳥居', title: '⛩️ 約束を覚えている鳥居', body: '何重にも連なる朱色の鳥居。柱の根元には、古い墨で「また満月の夜に、ここで」と刻まれた木札がそっと結びつけられていた。', sound: 'stairs' },
-        { id: 's2_fire', x: 19, y: 58, tag: '🔥 青い狐火', title: '🔥 道しるべの狐火', body: '石畳の脇でゆらゆら揺れる青い狐火は、迷った人を温かいお茶のある場所へ導く合図。近づくとひんやりと優しい夜風が頬を撫でた。', sound: 'lantern' },
-        { id: 's2_kuzuno', x: 64, y: 42, tag: '👘 振り返る小夜子', title: '👘 小夜子の言葉', body: '「あっちに蓮の池が見える茶屋があるの。少し歩き疲れたでしょう？ 温かいお茶でも飲みながら話そうか」', sound: 'chime' }
+        { id: 's2_masks', x: 86, y: 48, tag: '🦊 欠けた白狐のお面', title: '🦊 「湊」に預けたお面', body: '百年前の祭りの夜、病弱だった人間の子「湊（みなと）」に、小夜子は自分の角の欠けた白狐のお面を半分お守りとして渡した。「これを持って、また満月の夜に逢おう」と。', sound: 'mask' },
+        { id: 's2_torii', x: 43, y: 36, tag: '⛩️ 約束の木札', title: '⛩️ なぜ逢えなかったのか', body: '人の命は狐よりずっと短い。次の満月が来る前に湊は静かに旅立ってしまい、残されたお面だけが社の奥に納められた。鳥居の柱には、小夜子の字で「いつまでも待つ」と記されている。', sound: 'stairs' },
+        { id: 's2_fire', x: 19, y: 58, tag: '🔥 青い狐火', title: '🔥 縁を手繰り寄せる狐火', body: '青い狐火があなたの足元にそっと寄り添う。「ねぇ、どうして湊が大事にしていたお面の形を、あなたが最初から知っていたんだろう？」と小夜子が不思議そうに笑う。', sound: 'lantern' },
+        { id: 's2_kuzuno', x: 64, y: 42, tag: '👘 振り返る小夜子', title: '👘 茶屋への誘い', body: '「屋台で金魚すくいも遊んでみてね。そのあと、あの蓮の池の茶屋で、湊と過ごした最後の夜の話をしてもいい？」', sound: 'chime' }
       ]
     },
     {
@@ -673,13 +691,13 @@
       badge: '第3章',
       en: 'Moonlit Lotus Teahouse · Scene 3',
       title: '蓮池のほとり・月見茶屋',
-      sub: '水面に映る月を眺めながら、小夜子が秘密を打ち明けます',
+      sub: '水面に映る月を眺めながら、小夜子が百年間の想いを打ち明けます',
       img: 'bg-scene3.jpg',
       spots: [
-        { id: 's3_tea', x: 25, y: 74, tag: '🍵 抹茶と和菓子', title: '🍵 湯気の立つ抹茶と藤の菓子', body: 'ほろ苦くて温かい抹茶と、淡い紫の和菓子。一口含むと、百年という長い時間さえ遠い夢のように穏やかにほどけていく。', sound: 'lantern' },
-        { id: 's3_pond', x: 42, y: 50, tag: '🪷 蓮池の満月', title: '🪷 水鏡に浮かぶ二つの月', body: '波ひとつない蓮池に、空の満月と青い狐火がくっきり映っている。「百年待つのって、実はそんなに寂しくないんだよ」と小夜子は笑った。', sound: 'moon' },
-        { id: 's3_wisteria', x: 16, y: 20, tag: '🌸 軒先の藤棚', title: '🌸 季節外れの藤の花', body: 'この山では百年に一度の夜だけ藤が咲く。「また会えたときにすぐ気づけるように、あの人の好きな紫を覚えているの」', sound: 'chime' },
-        { id: 's3_kuzuno', x: 70, y: 40, tag: '🦊 小夜子の打ち明け話', title: '🦊 「恋しくば、尋ね来てみよ」', body: '「昔ね、人として生きられなかった狐が、大切な人に『恋しくばまた会いに来て』と歌を残したんだって。私も、ずっとその歌みたいにここで待ってるの」', sound: 'mask' }
+        { id: 's3_tea', x: 25, y: 74, tag: '🍵 抹茶と和菓子', title: '🍵 湊が好きだった味', body: '「お祭りのあと、よく二人でここに座って甘いお菓子を食べたんだよ。あの子が笑うたびに、人の時間ってなんて眩しいんだろうって思った」', sound: 'lantern' },
+        { id: 's3_pond', x: 42, y: 50, tag: '🪷 蓮池の満月', title: '🪷 生まれ変わった縁', body: '水面に映る満月を覗き込むと、一瞬だけ懐かしい気配が重なった。「……やっぱり。湊の魂が百年かけて、約束を果たしに帰ってきてくれたんだね」', sound: 'moon' },
+        { id: 's3_wisteria', x: 16, y: 20, tag: '🌸 軒先の藤棚', title: '🌸 「恋しくば、尋ね来てみよ」', body: '「古の狐が『恋しくば、信太の森へ会いに来て』と歌を残したように、私も百年ずっとここで扉を開け続けていたの」', sound: 'chime' },
+        { id: 's3_kuzuno', x: 70, y: 40, tag: '🦊 小夜子の本音', title: '🦊 一人きりだった百年', body: '「本当はね、二度と会えないかもしれないって夜明けのたびに泣いてた。でも今夜、あなたが来てくれたから、百年の寂しさがぜんぶ報われたよ」', sound: 'mask' }
       ]
     },
     {
@@ -689,13 +707,13 @@
       badge: '最終章',
       en: 'Summit Shrine Before Dawn · Scene 4',
       title: '山頂の本殿（夜明け前）',
-      sub: '満月が傾き、空が薄紫に染まる約束の場所',
+      sub: '百年の約束が結ばれる、夜明け前の静かな本殿',
       img: 'bg-scene4.jpg',
       spots: [
-        { id: 's4_shrine', x: 79, y: 22, tag: '⛩️ しめ縄と本殿', title: '⛩️ 百年の時を繋ぐ本殿', body: '静まり返った本殿の鈴を鳴らすと、澄んだ余韻が夜明け前の山全体に響き渡った。これまでの夜市の記憶がひとつに繋がっていく。', sound: 'stairs' },
-        { id: 's4_fox', x: 13, y: 58, tag: '🦊 狛狐の石像', title: '🦊 社を見守る対の狛狐', body: '赤い前掛けをした二体の狛狐が、じっと東の空を見つめている。百年前に交わされた約束を、いちばん近くで覚えていた証人だ。', sound: 'lantern' },
-        { id: 's4_dawn', x: 30, y: 26, tag: '🌅 夜明け前の満月', title: '🌅 薄紫に滲む山の端', body: '空の縁がほんのり朝焼けの紫に染まりはじめた。もうすぐ夜市の灯りが消える時間——それでも寂しさより、不思議と心が温かかった。', sound: 'moon' },
-        { id: 's4_kuzuno', x: 50, y: 42, tag: '💌 小夜子の笑顔', title: '💌 「また百年後の満月に、ここで」', body: '小夜子がお面を胸に抱えて微笑む。「今夜は一緒に歩いてくれてありがとう。あなたが忘れずにいてくれたら、きっとまた次の満月でも逢えるね」', sound: 'chime' }
+        { id: 's4_shrine', x: 79, y: 22, tag: '⛩️ しめ縄と本殿', title: '⛩️ 約束の終わりと始まり', body: '本殿の鈴を鳴らすと、山の神様が「もう待ち続けなくてよい」と優しく微笑むように、夜明け前の風がやわらかく吹き抜けた。', sound: 'stairs' },
+        { id: 's4_fox', x: 13, y: 58, tag: '🦊 狛狐の石像', title: '🦊 百年の証人たち', body: '赤い前掛けをした狛狐たちが、ようやく再会を見届けて満足そうに佇んでいる。夜市が終われば、小夜子も再び山の守り狐として社へ還っていく。', sound: 'lantern' },
+        { id: 's4_dawn', x: 30, y: 26, tag: '🌅 夜明け前の満月', title: '🌅 夜市が終わったら', body: '空が薄紫に染まり、屋台の灯りが一つずつ消えていく。「私は山へ還るけれど、もう次の百年をひとりぼっちで待つわけじゃないんだ」', sound: 'moon' },
+        { id: 's4_kuzuno', x: 50, y: 42, tag: '💌 小夜子の笑顔', title: '💌 「もう百年待たなくても、いつでも逢える」', body: '小夜子が微笑む。「あなたがこの夜の音や景色を思い出してくれたとき、私はいつでもここにいるから。……おやすみ、また明日も遊びに来てね」', sound: 'chime' }
       ]
     }
   ];
@@ -848,13 +866,19 @@
   requestAnimationFrame(drawFX);
 
   // --- 3-Track BGM (Suno x2 + Original Web Audio "Poron") + 5 CC0 Ambient Loops + Auto Wind Chime ---
-  const TRACKS = [
-    { type: 'audio', src: 'audio/moonlit-fox-night-market-1.m4a', label: '🎵 1 / 3：月夜の序幕', title: '月夜の序幕' },
-    { type: 'audio', src: 'audio/moonlit-fox-night-market-2.m4a', label: '🎵 2 / 3：狐火の祝祭', title: '狐火の祝祭' },
-    { type: 'poron', label: '🎵 3 / 3：夜市のぽろん', title: '夜市のぽろん（オリジナル）' }
+  const ALL_TRACKS = [
+    { type: 'audio', src: 'audio/moonlit-fox-night-market-1.m4a', title: '月夜の序幕' },
+    { type: 'audio', src: 'audio/moonlit-fox-night-market-2.m4a', title: '狐火の祝祭' },
+    { type: 'poron', title: '夜市のぽろん（オリジナル）' },
+    { type: 'goldfish', title: '水面の金魚と鈴の音（屋台限定）', lockedBy: 'goldfish' }
   ];
+  let unlockedBgm = false;
+  function getActiveTracks() {
+    const list = ALL_TRACKS.filter((t) => !t.lockedBy || unlockedBgm);
+    return list.map((t, i) => ({ ...t, label: `🎵 ${i + 1} / ${list.length}：${t.title}` }));
+  }
   let trackIdx = 0;
-  const bgmAudio = new Audio(TRACKS[0].src);
+  const bgmAudio = new Audio(ALL_TRACKS[0].src);
   bgmAudio.preload = 'auto';
 
   const PORON_PROG = [
@@ -864,6 +888,7 @@
     [246.94, 293.66, 369.99, 493.88]
   ];
   const PORON_MEL = [659.25, 739.99, 783.99, 987.77, 783.99, 739.99, 659.25, 587.33];
+  const GF_MEL = [783.99, 880.00, 1046.50, 1174.66, 1318.51, 1174.66, 1046.50, 880.00];
   let poronTimer = null;
   let poronStep = 0;
 
@@ -871,28 +896,33 @@
     if (poronTimer) { clearInterval(poronTimer); poronTimer = null; }
   }
 
-  function startPoron() {
+  function startPoron(mode) {
     stopPoron();
     poronTimer = setInterval(() => {
-      if (!soundOn || !audioCtx || TRACKS[trackIdx].type !== 'poron') return;
+      const tracks = getActiveTracks();
+      const cur = tracks[trackIdx];
+      if (!soundOn || !audioCtx || (cur.type !== 'poron' && cur.type !== 'goldfish')) return;
       const bar = Math.floor(poronStep / 4) % PORON_PROG.length;
       const beat = poronStep % 4;
       const chord = PORON_PROG[bar];
       if (beat === 0) {
-        chord.forEach((f, i) => setTimeout(() => playTone(f, 3.2, bgmGain, 'triangle', 0.14), i * 45));
+        chord.forEach((f, i) => setTimeout(() => playTone(f, 3.0, bgmGain, 'triangle', mode === 'goldfish' ? 0.11 : 0.14), i * 45));
       }
-      if (beat % 2 === 0 || Math.random() < 0.45) {
-        const m = PORON_MEL[(poronStep + bar) % PORON_MEL.length];
-        playTone(m, 1.8, bgmGain, 'sine', 0.16);
+      const mel = mode === 'goldfish' ? GF_MEL : PORON_MEL;
+      if (beat % 2 === 0 || Math.random() < 0.5) {
+        const m = mel[(poronStep + bar) % mel.length];
+        playTone(m, 1.7, bgmGain, 'sine', mode === 'goldfish' ? 0.15 : 0.16);
       }
       poronStep++;
-    }, 620);
+    }, mode === 'goldfish' ? 520 : 620);
   }
 
   function updateMediaSession() {
     if (!('mediaSession' in navigator)) return;
+    const tracks = getActiveTracks();
+    const cur = tracks[trackIdx] || tracks[0];
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: TRACKS[trackIdx].title,
+      title: cur.title,
       artist: '月明かりの社、百年に一度ひらく夜市',
       album: 'Moonlit Fox Night Market'
     });
@@ -904,8 +934,9 @@
 
   const trackLabel = document.getElementById('trackLabel');
   function switchTrack(nextIdx) {
-    trackIdx = (nextIdx + TRACKS.length) % TRACKS.length;
-    const t = TRACKS[trackIdx];
+    const tracks = getActiveTracks();
+    trackIdx = (nextIdx + tracks.length) % tracks.length;
+    const t = tracks[trackIdx];
     trackLabel.textContent = t.label;
     updateMediaSession();
     if (t.type === 'audio') {
@@ -914,7 +945,7 @@
       if (soundOn) bgmAudio.play().catch(() => {});
     } else {
       bgmAudio.pause();
-      if (soundOn) startPoron();
+      if (soundOn) startPoron(t.type);
     }
   }
   bgmAudio.addEventListener('ended', () => switchTrack(trackIdx + 1));
@@ -1045,10 +1076,11 @@
       btnSound.textContent = '🔊 再生中';
       btnSound.classList.add('active');
       updateMediaSession();
-      if (TRACKS[trackIdx].type === 'audio') {
+      const cur = getActiveTracks()[trackIdx];
+      if (cur.type === 'audio') {
         bgmAudio.play().catch(() => {});
       } else {
-        startPoron();
+        startPoron(cur.type);
       }
       AMB_CONFIG.forEach((cfg) => {
         const a = ambAudios[cfg.key];
@@ -1099,6 +1131,7 @@
   const decorState = Object.assign({ moreWisps: false, goldenFireflies: false, shootingStars: false, epilogue: false }, saved.decor || {});
   const decorStateRef = decorState;
   let lastOmikuji = saved.omikuji || null; // { date, rank, text }
+  unlockedBgm = !!saved.unlockedBgm;
   let currentSceneIdx = 0;
 
   function persist() {
@@ -1107,7 +1140,8 @@
         visited: Array.from(visited),
         foxfire,
         decor: decorState,
-        omikuji: lastOmikuji
+        omikuji: lastOmikuji,
+        unlockedBgm
       }));
     } catch {}
   }
@@ -1243,7 +1277,7 @@
   const omikujiOverlay = document.getElementById('omikujiOverlay');
   document.getElementById('btnOmikuji').addEventListener('click', (e) => {
     e.stopPropagation();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
     let earned = false;
     if (!lastOmikuji || lastOmikuji.date !== today) {
       const pick = OMIKUJI_POOL[Math.floor(Math.random() * OMIKUJI_POOL.length)];
@@ -1316,6 +1350,141 @@
   });
   document.getElementById('decorClose').addEventListener('click', () => decorOverlay.classList.remove('open'));
   decorOverlay.addEventListener('click', (e) => { if (e.target === decorOverlay) decorOverlay.classList.remove('open'); });
+
+  // --- Goldfish Scooping Mini-Game (Unlock 4th BGM + Foxfire!) ---
+  const goldfishOverlay = document.getElementById('goldfishOverlay');
+  const gfCanvas = document.getElementById('gfCanvas');
+  const gfCtx = gfCanvas.getContext('2d');
+  const gfScoreEl = document.getElementById('gfScore');
+  const gfStatusEl = document.getElementById('gfStatus');
+  const gfStartBtn = document.getElementById('gfStartBtn');
+  let gfFish = [];
+  let gfCaught = 0;
+  let gfPoi = 3;
+  let gfPlaying = false;
+  let gfRaf = null;
+
+  function spawnFish() {
+    const colors = ['#ff6b57', '#ffd166', '#8ecae6'];
+    const c = colors[Math.floor(Math.random() * colors.length)];
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    return {
+      x: dir > 0 ? -24 : 504,
+      y: 34 + Math.random() * 190,
+      vx: dir * (1.2 + Math.random() * 1.4),
+      vy: (Math.random() - 0.5) * 0.45,
+      r: 12,
+      color: c,
+      phase: Math.random() * Math.PI * 2
+    };
+  }
+
+  function renderGoldfishFrame(t) {
+    gfCtx.clearRect(0, 0, 480, 260);
+    // subtle water ripples
+    gfCtx.strokeStyle = 'rgba(142, 202, 230, 0.12)';
+    for (let i = 0; i < 3; i++) {
+      gfCtx.beginPath();
+      gfCtx.arc(120 + i * 120, 130, 35 + Math.sin(t * 0.002 + i) * 8, 0, Math.PI * 2);
+      gfCtx.stroke();
+    }
+    if (gfPlaying) {
+      while (gfFish.length < 7) gfFish.push(spawnFish());
+      for (let i = gfFish.length - 1; i >= 0; i--) {
+        const f = gfFish[i];
+        f.x += f.vx;
+        f.y += f.vy + Math.sin(t * 0.004 + f.phase) * 0.3;
+        if (f.y < 24 || f.y > 236) f.vy *= -1;
+        if (f.x < -40 || f.x > 520) { gfFish.splice(i, 1); continue; }
+        gfCtx.save();
+        gfCtx.translate(f.x, f.y);
+        if (f.vx < 0) gfCtx.scale(-1, 1);
+        gfCtx.fillStyle = f.color;
+        gfCtx.beginPath();
+        gfCtx.ellipse(0, 0, 12, 6.5, 0, 0, Math.PI * 2);
+        gfCtx.fill();
+        gfCtx.beginPath();
+        gfCtx.moveTo(-10, 0);
+        gfCtx.lineTo(-20, -6);
+        gfCtx.lineTo(-20, 6);
+        gfCtx.closePath();
+        gfCtx.fill();
+        gfCtx.restore();
+      }
+      gfRaf = requestAnimationFrame(renderGoldfishFrame);
+    }
+  }
+
+  function startGoldfishGame() {
+    gfFish = [];
+    gfCaught = 0;
+    gfPoi = 3;
+    gfPlaying = true;
+    gfScoreEl.textContent = `すくった数：0 / 5 ・ ポイ：3`;
+    gfStatusEl.textContent = '泳いでいる金魚をタップして 5匹 すくおう！';
+    gfStartBtn.textContent = 'やり直す';
+    if (gfRaf) cancelAnimationFrame(gfRaf);
+    gfRaf = requestAnimationFrame(renderGoldfishFrame);
+  }
+
+  gfCanvas.addEventListener('click', (e) => {
+    if (!gfPlaying) return;
+    const rect = gfCanvas.getBoundingClientRect();
+    const isRot = window.matchMedia('(orientation: portrait) and (max-width: 900px)').matches;
+    const nx = isRot ? (e.clientY - rect.top) / rect.height : (e.clientX - rect.left) / rect.width;
+    const ny = isRot ? 1 - (e.clientX - rect.left) / rect.width : (e.clientY - rect.top) / rect.height;
+    const gx = nx * 480;
+    const gy = ny * 260;
+
+    let hitIdx = -1;
+    for (let i = 0; i < gfFish.length; i++) {
+      const f = gfFish[i];
+      if (Math.hypot(f.x - gx, f.y - gy) < 26) { hitIdx = i; break; }
+    }
+    if (hitIdx >= 0) {
+      gfFish.splice(hitIdx, 1);
+      gfCaught++;
+      if (soundOn) playSpotSound('chime');
+      if (gfCaught >= 5) {
+        gfPlaying = false;
+        foxfire += 8;
+        const firstUnlock = !unlockedBgm;
+        unlockedBgm = true;
+        persist();
+        updateProgressUI();
+        trackLabel.textContent = getActiveTracks()[trackIdx].label;
+        gfStatusEl.textContent = firstUnlock
+          ? '🎉 成功！限定BGM「水面の金魚と鈴の音」と狐火 +8 をゲット！'
+          : '🎉 成功！狐火 +8 をゲットしました！';
+      }
+    } else {
+      gfPoi--;
+      if (gfPoi <= 0) {
+        gfPlaying = false;
+        gfStatusEl.textContent = '💦 ポイが破れちゃった！「やり直す」でもう一度遊べます';
+      }
+    }
+    gfScoreEl.textContent = `すくった数：${gfCaught} / 5 ・ ポイ：${gfPoi}`;
+  });
+
+  gfStartBtn.addEventListener('click', startGoldfishGame);
+  document.getElementById('btnGoldfish').addEventListener('click', (e) => {
+    e.stopPropagation();
+    goldfishOverlay.classList.add('open');
+    if (!gfPlaying) startGoldfishGame();
+  });
+  document.getElementById('goldfishClose').addEventListener('click', () => {
+    gfPlaying = false;
+    if (gfRaf) cancelAnimationFrame(gfRaf);
+    goldfishOverlay.classList.remove('open');
+  });
+  goldfishOverlay.addEventListener('click', (e) => {
+    if (e.target === goldfishOverlay) {
+      gfPlaying = false;
+      if (gfRaf) cancelAnimationFrame(gfRaf);
+      goldfishOverlay.classList.remove('open');
+    }
+  });
 
   function switchScene(idx) {
     if (idx === currentSceneIdx && hotspotsLayer.children.length > 0) return;
